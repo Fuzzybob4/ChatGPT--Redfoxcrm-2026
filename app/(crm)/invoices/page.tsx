@@ -34,7 +34,7 @@ const ALL_STATUSES: InvoiceStatus[] = ["Draft", "Sent", "Paid", "Overdue"];
 
 export default function InvoicesPage() {
   const [query, setQuery] = useState("");
-  const [activeTab, setActiveTab] = useState<"all" | InvoiceStatus>("all");
+  const [activeTab, setActiveTab] = useState<"all" | "deposit" | InvoiceStatus>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const { loading, invoices: allInvoices, estimates: allEstimates, getCustomerById } = useData();
   const { selectedLocationId } = useLocation();
@@ -45,12 +45,17 @@ export default function InvoicesPage() {
     ? allEstimates.filter((estimate) => estimate.locationId === selectedLocationId)
     : allEstimates;
 
+  // Deposit paid, balance still owed (not cancelled).
+  const isDepositPaid = (inv: (typeof invoices)[number]) =>
+    String(inv.status) !== "Cancelled" && inv.amountPaid > 0 && inv.amountPaid < getInvoiceTotal(inv) - 0.005;
+
   const filtered = invoices.filter((inv) => {
     const customer = getCustomerById(inv.customerId);
     const matchesQuery =
       inv.invoiceNumber.toLowerCase().includes(query.toLowerCase()) ||
       customer?.name.toLowerCase().includes(query.toLowerCase());
-    const matchesTab = activeTab === "all" || inv.status === activeTab;
+    const matchesTab =
+      activeTab === "all" || (activeTab === "deposit" ? isDepositPaid(inv) : inv.status === activeTab);
     return matchesQuery && matchesTab;
   });
 
@@ -75,7 +80,15 @@ export default function InvoicesPage() {
     Sent: invoices.filter((i) => i.status === "Sent").length,
     Paid: invoices.filter((i) => i.status === "Paid").length,
     Overdue: invoices.filter((i) => i.status === "Overdue").length,
+    deposit: invoices.filter(isDepositPaid).length,
   };
+  const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
+  const DepositLine = ({ inv }: { inv: (typeof invoices)[number] }) =>
+    isDepositPaid(inv) ? (
+      <span className="mt-1 block text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+        Deposit paid {usd(inv.amountPaid)} · {usd(getInvoiceTotal(inv) - inv.amountPaid)} left
+      </span>
+    ) : null;
 
   const handleSelectInvoice = (id: string, checked: boolean) => {
     const newSelected = new Set(selectedIds);
@@ -252,7 +265,7 @@ export default function InvoicesPage() {
 
         <Tabs
           value={activeTab}
-          onValueChange={(v) => setActiveTab(v as "all" | InvoiceStatus)}
+          onValueChange={(v) => setActiveTab(v as "all" | "deposit" | InvoiceStatus)}
           className="space-y-4"
         >
           <TabsList className="h-9">
@@ -264,9 +277,12 @@ export default function InvoicesPage() {
                 {s} ({counts[s]})
               </TabsTrigger>
             ))}
+            <TabsTrigger value="deposit" className="text-xs px-3">
+              Deposit paid ({counts.deposit})
+            </TabsTrigger>
           </TabsList>
 
-          {(["all", ...ALL_STATUSES] as ("all" | InvoiceStatus)[]).map((tab) => (
+          {(["all", ...ALL_STATUSES, "deposit"] as ("all" | "deposit" | InvoiceStatus)[]).map((tab) => (
             <TabsContent key={tab} value={tab} className="mt-0">
               {/* Desktop */}
               <div className="hidden md:block">
@@ -335,6 +351,7 @@ export default function InvoicesPage() {
                               </TableCell>
                               <TableCell>
                                 <StatusBadge status={inv.status} />
+                                <DepositLine inv={inv} />
                               </TableCell>
                               <TableCell className="text-right">
                                 <div className="flex items-center justify-end gap-1">
@@ -401,6 +418,7 @@ export default function InvoicesPage() {
                                 ${total.toLocaleString()}
                               </p>
                               <StatusBadge status={inv.status} className="mt-1" />
+                              <DepositLine inv={inv} />
                             </div>
                           </div>
                         </CardContent>
