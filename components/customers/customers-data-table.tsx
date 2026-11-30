@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import {
   Search,
@@ -74,31 +74,49 @@ const ALL_COLUMNS = [
 export function CustomersDataTable({ customers, onRefresh }: CustomersDataTableProps) {
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortField, setSortField] = useState<SortField>("name");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  // Newest first by default, so fresh HubSpot leads are at the top. The choice is remembered.
+  const [sortField, setSortField] = useState<SortField>("createdAt");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("rf.customers.sort") ?? "null");
+      if (saved?.field && saved?.order) {
+        setSortField(saved.field);
+        setSortOrder(saved.order);
+      }
+    } catch {}
+  }, []);
+  useEffect(() => {
+    try {
+      localStorage.setItem("rf.customers.sort", JSON.stringify({ field: sortField, order: sortOrder }));
+    } catch {}
+  }, [sortField, sortOrder]);
   const [visibleColumns, setVisibleColumns] = useState<(typeof ALL_COLUMNS)[number]["id"][]>(
     VISIBLE_COLUMNS_DEFAULT as (typeof ALL_COLUMNS)[number]["id"][]
   );
   const [currentPage, setCurrentPage] = useState(1);
   const [isMerging, setIsMerging] = useState(false);
   const [pageSize, setPageSize] = useState(25);
-  const [addressFilter, setAddressFilter] = useState<"all" | "has" | "none" | "vendors" | "dnc">("all");
+  const [addressFilter, setAddressFilter] = useState<"all" | "hubspot" | "has" | "none" | "vendors" | "dnc">("all");
 
   const hasAddress = (c: Customer) => Boolean(((c as any).address ?? "").trim());
   const isVendor = (c: Customer) => ((c as any).tags ?? []).includes("vendor");
   const isDnc = (c: Customer) => Boolean((c as any).doNotContact);
+  const isHubspotLead = (c: Customer) => ((c as any).tags ?? []).some((t: string) => t === "hs-lead" || t === "hubspot-import");
   const addressCounts = useMemo(() => {
     let has = 0;
     let vendors = 0;
     let people = 0;
     let dnc = 0;
+    let hubspot = 0;
     for (const c of customers) {
       if (isDnc(c)) dnc++;
+      if (!isVendor(c) && isHubspotLead(c)) hubspot++;
       if (isVendor(c)) { vendors++; continue; }
       people++;
       if (hasAddress(c)) has++;
     }
-    return { all: people, has, none: people - has, vendors, dnc };
+    return { all: people, hubspot, has, none: people - has, vendors, dnc };
   }, [customers]);
 
   // Filter customers
@@ -111,6 +129,7 @@ export function CustomersDataTable({ customers, onRefresh }: CustomersDataTableP
         if (!isDnc(c)) return false;
       } else {
         if (isVendor(c)) return false;
+        if (addressFilter === "hubspot" && !isHubspotLead(c)) return false;
         if (addressFilter === "has" && !hasAddress(c)) return false;
         if (addressFilter === "none" && hasAddress(c)) return false;
       }
@@ -247,6 +266,7 @@ export function CustomersDataTable({ customers, onRefresh }: CustomersDataTableP
         <div className="flex items-center gap-2 overflow-x-auto" role="tablist" aria-label="Filter by address">
           {([
             { id: "all", label: "All" },
+            { id: "hubspot", label: "HubSpot leads" },
             { id: "has", label: "Has address" },
             { id: "none", label: "No address" },
             { id: "vendors", label: "Vendors" },
@@ -287,6 +307,26 @@ export function CustomersDataTable({ customers, onRefresh }: CustomersDataTableP
               }}
             />
           </div>
+
+          {/* Sort */}
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            Sort
+            <select
+              value={`${sortField}:${sortOrder}`}
+              onChange={(e) => {
+                const [f, o] = e.target.value.split(":") as [SortField, "asc" | "desc"];
+                setSortField(f);
+                setSortOrder(o);
+                setCurrentPage(1);
+              }}
+              className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground"
+            >
+              <option value="createdAt:desc">Newest first</option>
+              <option value="createdAt:asc">Oldest first</option>
+              <option value="name:asc">Name A–Z</option>
+              <option value="name:desc">Name Z–A</option>
+            </select>
+          </label>
 
           {/* Actions */}
           <div className="flex items-center gap-2">
