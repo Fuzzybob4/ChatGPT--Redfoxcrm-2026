@@ -268,7 +268,7 @@ export default function InvoicesPage() {
           onValueChange={(v) => setActiveTab(v as "all" | "deposit" | InvoiceStatus)}
           className="space-y-4"
         >
-          <TabsList className="h-9">
+          <TabsList className="h-9 max-w-full justify-start overflow-x-auto">
             <TabsTrigger value="all" className="text-xs px-3">
               All ({counts.all})
             </TabsTrigger>
