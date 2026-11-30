@@ -20,6 +20,7 @@ import {
 } from '@/lib/pricing';
 import { getTrialState } from '@/lib/trial';
 import { changePlan } from './subscription-actions';
+import { StorageMeter } from '@/components/billing/storage-meter';
 
 const PLAN_FEATURES: Record<string, string[]> = {
   starter: [
@@ -27,6 +28,7 @@ const PLAN_FEATURES: Record<string, string[]> = {
     'Up to 3 users',
     'Up to 3,000 customers',
     '2,000 marketing emails/mo',
+    '10 GB photo & video storage',
     'Basic reporting',
   ],
   professional: [
@@ -34,6 +36,7 @@ const PLAN_FEATURES: Record<string, string[]> = {
     'Up to 6 users: admin, office & crew',
     'Up to 15,000 customers',
     '4,000 marketing emails/mo',
+    '50 GB photo & video storage',
     'Advanced reporting',
     'Priority support',
   ],
@@ -42,6 +45,7 @@ const PLAN_FEATURES: Record<string, string[]> = {
     'Up to 12 users',
     'Unlimited customers',
     'Multi-year contracts',
+    '150 GB photo & video storage',
     'Priority phone support',
   ],
   enterprise: [
@@ -49,6 +53,7 @@ const PLAN_FEATURES: Record<string, string[]> = {
     'Unlimited users',
     'Unlimited customers',
     '6,000 marketing emails/mo',
+    '500 GB photo & video storage',
     'Custom reporting',
     'Dedicated support',
     'API access',
@@ -196,6 +201,8 @@ export default function BillingPage() {
 
       <div className="flex-1 overflow-auto">
         <div className="max-w-5xl mx-auto p-4 sm:p-6 space-y-8">
+
+          <StorageMeter />
 
           {/* Current Plan */}
           <Card>

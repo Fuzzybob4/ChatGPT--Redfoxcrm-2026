@@ -26,6 +26,7 @@ import { getInvoiceTotal } from "@/lib/data";
 import { useData } from "@/lib/data-context";
 import { EditCustomerModal } from "@/components/customers/edit-customer-modal";
 import { CustomerPhotoGallery } from "@/components/customers/customer-photo-gallery";
+import { CustomerVideosCard } from "@/components/customers/customer-videos-card";
 import { CustomerPhotoUploader } from "@/components/customers/customer-photo-uploader";
 import { CustomerPortalLinkCard } from "@/components/customers/customer-portal-link-card";
 import { CustomerProperties } from "@/components/customers/customer-properties";
@@ -539,6 +540,7 @@ export default function CustomerDetailPage({ params }: Props) {
       customerId={customer.id}
       onPhotoAdded={() => refresh()}
     />
+    <CustomerVideosCard customerId={customer.id} />
     <CustomerPhotoGallery photos={photos} />
   </div>
           </div>

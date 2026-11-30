@@ -46,6 +46,11 @@ export async function POST(request: NextRequest) {
     if (!orgId) {
       return NextResponse.json({ error: 'Unable to resolve organization for property' }, { status: 400 });
     }
+    {
+      const { storageBlocked } = await import('@/lib/storage-usage');
+      const full = await storageBlocked(orgId, file.size);
+      if (full) return NextResponse.json({ error: full }, { status: 413 });
+    }
 
     if (!file.type.startsWith('image/')) {
       return NextResponse.json({ error: 'Only images can be uploaded' }, { status: 400 });

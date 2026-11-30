@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, Clock, Home, MapPin, Navigation, Pencil, Phone, User, Wrench } from "lucide-react";
 
-import { getAccessibleJob, getAssignedJobs, getFieldContext, getInstallItems, getOpenTimeEntry, isOpenStatus, crewTextFilter, crewLeadStillWorking, getJobBadges, buildJobChecklist, checklistGaps, type ChecklistMark } from "@/lib/field";
+import { getAccessibleJob, getAssignedJobs, getFieldContext, getInstallItems, getOpenTimeEntry, isOpenStatus, crewTextFilter, crewLeadStillWorking, getJobBadges, getCustomerVideos, buildJobChecklist, checklistGaps, type ChecklistMark } from "@/lib/field";
 import { WorkOrderView, type WorkArea } from "@/components/field/work-order-view";
 import { JobActionBar } from "@/components/field/job-action-bar";
 import type { FieldPhoto } from "@/components/field/field-photo-gallery";
@@ -106,6 +106,8 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
   }
   areas.sort((a, b) => (a.name === "Other" ? 1 : b.name === "Other" ? -1 : 0));
   const isRemoval = job.jobType === "removal";
+  const videos = job.customerId ? await getCustomerVideos(org.orgId, job.customerId) : [];
+  const { MAX_VIDEO_BYTES } = await import("@/lib/storage-usage");
   const checklist = buildJobChecklist(job, (kind as "past" | "new" | "customer_lights" | undefined) ?? null, items);
   const marks = ((checkRow as any)?.job_checklist ?? {}) as Record<string, ChecklistMark>;
   const gaps = checklistGaps(checklist, marks);
@@ -218,6 +220,8 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
           areas={areas}
           checklist={checklist}
           marks={marks}
+          videos={videos}
+          maxVideoMb={Math.floor(MAX_VIDEO_BYTES / 1024 / 1024)}
           canEdit={assigned}
           notes={notes}
           photos={photos}

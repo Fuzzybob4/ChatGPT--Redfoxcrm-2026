@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MessageSquare, Navigation, Phone } from "lucide-react";
 
-import { OFFICE_ROLES, canSeeCustomer, getFieldContext, getInstallItems, isOpenStatus, toFieldJob, crewTextFilter } from "@/lib/field";
+import { OFFICE_ROLES, canSeeCustomer, getFieldContext, getInstallItems, isOpenStatus, toFieldJob, crewTextFilter, getCustomerVideos } from "@/lib/field";
+import { InstallVideoList } from "@/components/field/install-videos";
 import { InstallItems } from "@/components/field/install-items";
 import { FieldPhotoGallery, type FieldPhoto } from "@/components/field/field-photo-gallery";
 import { directionsUrl, formatClock, formatDay, jobTypeLabel } from "@/components/field/format";
@@ -16,6 +17,7 @@ export default async function FieldCustomerPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const { org, employee, admin, canRunJobs } = await getFieldContext();
   const crewSafeText = await crewTextFilter(org.orgId);
+  const videos = await getCustomerVideos(org.orgId, id);
   const office = OFFICE_ROLES.includes(org.role);
   if (!office && !(await canSeeCustomer(org.orgId, employee?.id ?? null, id, canRunJobs))) notFound();
 
@@ -138,6 +140,13 @@ export default async function FieldCustomerPage({ params }: { params: Promise<{ 
               <p className="whitespace-pre-line leading-relaxed text-foreground">{n.notes}</p>
             </div>
           ))}
+        </section>
+      )}
+
+      {videos.length > 0 && (
+        <section aria-labelledby="videos-heading" className="flex flex-col gap-2">
+          <h2 id="videos-heading" className="text-base font-semibold text-foreground">Install videos</h2>
+          <InstallVideoList videos={videos} />
         </section>
       )}
 

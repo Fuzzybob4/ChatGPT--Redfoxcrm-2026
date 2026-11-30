@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Check, X } from "lucide-react";
 import { setChecklistMark } from "@/app/field/actions";
 import type { ChecklistMark, JobChecklist } from "@/lib/field";
+import { InstallVideoList, VideoCapture, type InstallVideo } from "@/components/field/install-videos";
 import {
   AlertTriangle, Camera, ChevronDown, ClipboardList, Expand, House, Image as ImageIcon, MessageSquare,
   Wrench,
@@ -35,7 +36,11 @@ export function WorkOrderView({
   canEdit,
   notes,
   photos,
+  videos = [],
+  maxVideoMb = 50,
 }: {
+  videos?: InstallVideo[];
+  maxVideoMb?: number;
   jobId: string;
   isRemoval: boolean;
   kind: "past" | "new" | "customer_lights" | null;
@@ -151,6 +156,8 @@ export function WorkOrderView({
         <div className="flex flex-col gap-4">
           {err && <p role="alert" className="rounded-lg bg-destructive/10 p-2 text-sm font-medium text-destructive">{err}</p>}
 
+          {videos.length > 0 && <InstallVideoList videos={videos} compact />}
+
           {/* Step 0: before leaving the shop */}
           <StepCard n={0} title="Load the truck" sub="Before you leave the shop" done={loadDone} total={checklist.load.length}
             note={kind === "past" ? "Returning customer: their lights are in a tote." : kind === "customer_lights" ? "Customer owns the lights. Bring tools, clips and cords." : kind === "new" ? "New customer: load new materials." : undefined}>
@@ -221,6 +228,12 @@ export function WorkOrderView({
               ))}
             </ul>
             {canEdit && <div className="pt-1"><PhotoCapture jobId={jobId} /></div>}
+            {canEdit && !isRemoval && (
+              <div className="border-t border-border pt-3">
+                <p className="mb-2 text-sm font-semibold">Walkthrough video (for next year&apos;s crew)</p>
+                <VideoCapture jobId={jobId} maxMb={maxVideoMb} />
+              </div>
+            )}
             <p className="text-xs text-muted-foreground">Complete job unlocks when every step is checked (or marked Can&apos;t finish) and there&apos;s a photo.</p>
           </StepCard>
 
@@ -289,6 +302,12 @@ export function WorkOrderView({
             </p>
             {canEdit && <PhotoCapture jobId={jobId} />}
           </div>
+          {videos.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Install videos</h3>
+              <InstallVideoList videos={videos} />
+            </div>
+          )}
           <FieldPhotoGallery photos={photos} />
         </section>
       )}

@@ -44,6 +44,11 @@ export async function POST(request: NextRequest) {
     if (!customer?.org_id) {
       return NextResponse.json({ error: 'Customer not found' }, { status: 404 });
     }
+    {
+      const { storageBlocked } = await import('@/lib/storage-usage');
+      const full = await storageBlocked(customer.org_id, file.size);
+      if (full) return NextResponse.json({ error: full }, { status: 413 });
+    }
 
     const photoUrl = await uploadPhoto(
       `customers/${customerId}/${Date.now()}-${safeFileName(file.name)}`,

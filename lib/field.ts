@@ -859,3 +859,21 @@ export async function loadJobChecklist(orgId: string, job: FieldJob) {
   const marks = ((row?.job_checklist as Record<string, ChecklistMark>) ?? {}) as Record<string, ChecklistMark>;
   return { list, marks, kind, items };
 }
+
+/** Install walkthrough videos for a customer, newest first (crew-safe: no prices involved). */
+export async function getCustomerVideos(orgId: string, customerId: string) {
+  const { data } = await createAdminClient()
+    .from("customer_videos")
+    .select("id, note, uploaded_by_name, created_at, file_size")
+    .eq("org_id", orgId)
+    .eq("customer_id", customerId)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  return (data ?? []).map((v: any) => ({
+    id: v.id as string,
+    note: (v.note as string | null) ?? null,
+    by: (v.uploaded_by_name as string | null) ?? null,
+    createdAt: v.created_at as string,
+    sizeBytes: Number(v.file_size ?? 0),
+  }));
+}

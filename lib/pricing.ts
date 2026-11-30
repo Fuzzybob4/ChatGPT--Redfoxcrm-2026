@@ -64,6 +64,20 @@ export const PLAN_LOCATION_LIMITS: Record<PlanId, number | null> = {
   enterprise: null,
 };
 
+/** Photo + video storage included in each plan, in GB. */
+export const PLAN_STORAGE_GB: Record<PlanId, number> = {
+  starter: 10,
+  professional: 50,
+  business: 150,
+  enterprise: 500,
+};
+/** Storage add-on: +100 GB for $10/month. */
+export const STORAGE_ADDON = { gb: 100, monthlyCents: 1000 };
+
+export function getPlanStorageGb(planId: string | null | undefined): number {
+  return PLAN_STORAGE_GB[getPlan(planId).id];
+}
+
 /** Logins (owner, office staff and crew) included in each plan. Null = unlimited. */
 export const PLAN_USER_LIMITS: Record<PlanId, number | null> = {
   starter: 3,

@@ -29,6 +29,11 @@ export async function POST(request: NextRequest) {
     }
 
     const { job, raw } = access;
+    {
+      const { storageBlocked } = await import("@/lib/storage-usage");
+      const full = await storageBlocked(org.orgId, file.size);
+      if (full) return NextResponse.json({ error: full }, { status: 413 });
+    }
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80) || "photo.jpg";
     const typed = String(formData.get("description") ?? "").trim().slice(0, 500);
     const description = typed || `${job.jobType === "removal" ? "Removal" : "Install"} photo – ${job.title}`;
