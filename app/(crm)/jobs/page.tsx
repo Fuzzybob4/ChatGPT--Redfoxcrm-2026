@@ -577,7 +577,10 @@ const STATUS_ORDER: Record<JobStatus, number> = {
 };
 
 export default function JobsPage() {
-  const [query, setQuery] = useState("");
+  // Dashboard links here with ?q=<customer> to jump straight to a job.
+  const [query, setQuery] = useState(() =>
+    typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("q") ?? "",
+  );
   const [activeStatus, setActiveStatus] = useState<"all" | JobStatus | "Archived">("all");
   const [archiving, startArchiving] = useTransition();
   const [syncOpen, setSyncOpen] = useState(false);

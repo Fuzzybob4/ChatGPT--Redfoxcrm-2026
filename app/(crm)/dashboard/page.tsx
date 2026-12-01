@@ -1,7 +1,10 @@
 'use client';
+import { useState } from "react";
+import { markJobsCompleted } from "@/app/(crm)/jobs/actions";
 
 import Link from "next/link";
 import useSWR from "swr";
+import { CheckCircle2 } from "lucide-react";
 import {
   DollarSign,
   Users,
@@ -39,7 +42,7 @@ const fetcher = (url: string) => fetch(url).then((r) => r.json());
 
 export default function DashboardPage() {
   const { selectedLocationId } = useLocation();
-  const { loading, getDashboardStats, getCustomerById, getLocationJobs, invoices, locations } = useData();
+  const { loading, getDashboardStats, getCustomerById, getLocationJobs, invoices, locations, refresh } = useData();
   const org = useOrgContext();
   const stats = getDashboardStats(selectedLocationId, `${new Date().getFullYear()}-01-01`);
 
@@ -60,9 +63,29 @@ export default function DashboardPage() {
     ? invoices.filter((i) => i.locationId === selectedLocationId)
     : invoices;
 
-  const upcomingJobs = locationJobs
-    .filter((j) => j.status === "Scheduled" || j.status === "In Progress")
-    .slice(0, 5);
+  // Today and later, soonest first. Open jobs from earlier days are listed
+  // separately so they can be closed out.
+  const todayStr = new Date().toLocaleDateString("en-CA");
+  const isOpen = (j: (typeof locationJobs)[number]) => ["Scheduled", "En Route", "In Progress"].includes(String(j.status));
+  const byWhen = (a: (typeof locationJobs)[number], b: (typeof locationJobs)[number]) =>
+    `${a.scheduledDate} ${a.scheduledTime ?? ""}`.localeCompare(`${b.scheduledDate} ${b.scheduledTime ?? ""}`);
+  const upcomingJobs = locationJobs.filter((j) => isOpen(j) && j.scheduledDate >= todayStr).sort(byWhen).slice(0, 6);
+  const staleJobs = locationJobs.filter((j) => isOpen(j) && j.scheduledDate < todayStr).sort(byWhen);
+  const [closing, setClosing] = useState<string | null>(null);
+  const closeOut = async (ids: string[], key: string) => {
+    setClosing(key);
+    try {
+      await markJobsCompleted(ids);
+      await refresh();
+    } finally {
+      setClosing(null);
+    }
+  };
+  const clock = (t: string | null | undefined) => {
+    if (!t) return "";
+    const [h, m] = t.split(":").map(Number);
+    return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+  };
 
   const recentInvoices = [...locationInvoices]
     .sort(
@@ -201,34 +224,65 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent className="pt-0">
               <div className="flex flex-col divide-y divide-border">
+                {staleJobs.length > 0 && (
+                  <div className="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/40">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold">
+                        {staleJobs.length} job{staleJobs.length === 1 ? "" : "s"} from earlier days still open
+                      </p>
+                      <Button size="sm" className="h-8 text-xs" disabled={closing !== null}
+                        onClick={() => {
+                          if (confirm(`Mark ${staleJobs.length} past job${staleJobs.length === 1 ? "" : "s"} completed?`)) closeOut(staleJobs.map((j) => j.id), "all");
+                        }}>
+                        {closing === "all" ? "Closing…" : "Mark all done"}
+                      </Button>
+                    </div>
+                    <ul className="mt-2 flex flex-col divide-y divide-amber-200 dark:divide-amber-900">
+                      {staleJobs.slice(0, 5).map((job) => (
+                        <li key={job.id} className="flex items-center gap-2 py-2">
+                          <Link href={`/jobs?q=${encodeURIComponent(getCustomerById(job.customerId)?.name ?? job.title)}`} className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">{getCustomerById(job.customerId)?.name ?? job.title}</span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {new Date(job.scheduledDate + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · {String(job.status)}
+                            </span>
+                          </Link>
+                          <Button size="sm" variant="outline" className="h-8 text-xs" disabled={closing !== null}
+                            onClick={() => closeOut([job.id], job.id)}>
+                            <CheckCircle2 className="mr-1 size-3.5" />
+                            {closing === job.id ? "…" : "Done"}
+                          </Button>
+                        </li>
+                      ))}
+                      {staleJobs.length > 5 && (
+                        <li className="pt-2 text-xs"><Link href="/jobs" className="text-primary underline">See all {staleJobs.length} on Work Orders</Link></li>
+                      )}
+                    </ul>
+                  </div>
+                )}
                 {upcomingJobs.map((job) => {
                   const customer = getCustomerById(job.customerId);
+                  const isToday = job.scheduledDate === todayStr;
                   return (
-                    <div
+                    <Link
                       key={job.id}
-                      className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+                      href={`/jobs?q=${encodeURIComponent(customer?.name ?? job.title)}`}
+                      className="flex items-center gap-3 py-3 first:pt-0 last:pb-0 hover:bg-muted/50"
                     >
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">
-                        <Clock className="size-4 text-muted-foreground" />
+                      <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${isToday ? "bg-primary/10" : "bg-muted"}`}>
+                        <Clock className={`size-4 ${isToday ? "text-primary" : "text-muted-foreground"}`} />
                       </span>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">
-                          {job.title}
-                        </p>
+                        <p className="text-sm font-medium truncate">{customer?.name ?? job.title}</p>
                         <p className="text-xs text-muted-foreground truncate">
-                          {customer?.name} &middot;{" "}
-                          {new Date(
-                            job.scheduledDate + "T" + job.scheduledTime
-                          ).toLocaleDateString("en-US", {
-                            weekday: "short",
-                            month: "short",
-                            day: "numeric",
-                          })}{" "}
-                          at {job.scheduledTime}
+                          {isToday
+                            ? "Today"
+                            : new Date(job.scheduledDate + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
+                          {job.scheduledTime ? ` · ${clock(job.scheduledTime)}` : ""}
+                          {job.title && customer?.name ? ` · ${job.title.replace(/^\s*\[[^\]]+\]\s*/, "")}` : ""}
                         </p>
                       </div>
                       <StatusBadge status={job.status} />
-                    </div>
+                    </Link>
                   );
                 })}
                 {upcomingJobs.length === 0 && (
