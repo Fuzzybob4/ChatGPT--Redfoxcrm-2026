@@ -603,8 +603,44 @@ export async function getMyHours(orgId: string, employeeId: string, days = 14): 
 
 export type CustomerKind = "past" | "new" | "customer_lights";
 
+/** A trip back to fix, finish or replace something: "[RETURN] …" or notes saying RETURN VISIT. */
+export function isReturnJob(job: Pick<FieldJob, "title" | "notes">): boolean {
+  return /^\s*\[\s*return\b[^\]]*\]/i.test(job.title ?? "") || /\breturn visit\b/i.test(job.notes ?? "");
+}
+
+const RETURN_TAG_RE = /^\s*\[\s*return\b[^\]]*\]\s*/i;
+const BRING_RE = /\b(?:bring|grab|need)\s+(?:the\s+)?(.+)$/i;
+
+/**
+ * What the return visit is for, as a short list: from the title after
+ * "[RETURN]", the job notes, and whatever the last crew marked "Can't finish".
+ * "Bring the big red ladder" style bits go to the load list instead.
+ */
+export function returnScope(job: Pick<FieldJob, "title" | "notes">, prevCant: string[] = []) {
+  const items: string[] = [];
+  const bring: string[] = [];
+  const add = (raw: string) => {
+    const t = raw.replace(/^(?:return visit|return)\s*[:\-–]\s*/i, "").replace(/\s+/g, " ").trim().replace(/[.]$/, "");
+    if (!t || t.length < 3) return;
+    const b = t.match(BRING_RE);
+    if (b && /ladder|strand|bulb|clip|timer|cord|wreath|garland|light|extension|tool/i.test(b[1])) {
+      bring.push(b[1].replace(/^\w/, (c) => c.toUpperCase()));
+      return;
+    }
+    const nice = t.replace(/^\w/, (c) => c.toUpperCase());
+    if (!items.some((x) => x.toLowerCase() === nice.toLowerCase())) items.push(nice);
+  };
+  const title = String(job.title ?? "").replace(RETURN_TAG_RE, "");
+  title.split(/\s+\+\s+|\s+-\s+|;|,(?![^(]*\))/).forEach(add);
+  String(job.notes ?? "")
+    .split(/\r?\n|(?<=\.)\s+/)
+    .forEach(add);
+  for (const c of prevCant) add(c);
+  return { items: items.slice(0, 15), bring: [...new Set(bring)] };
+}
+
 export interface JobBadge {
-  kind: CustomerKind;
+  kind: CustomerKind | "return";
   /** One line: what to bring, e.g. "Warm white roofline + 16" spheres". */
   summary: string;
 }
@@ -678,12 +714,13 @@ export async function getJobBadges(orgId: string, jobs: FieldJob[]): Promise<Rec
     let summary = names.slice(0, 3).join(" + ");
     if (names.length > 3) summary += ` + ${names.length - 3} more`;
 
-    let kind = kindFromTitle(job.title);
+    let kind: CustomerKind | "return" | null = isReturnJob(job) ? "return" : kindFromTitle(job.title);
     if (!kind) {
       const text = `${(id && tagsById.get(id)?.join(" ")) || ""} ${job.title} ${job.notes} ${items.map((i) => i.description).join(" ")}`;
       kind = CUSTOMER_LIGHTS_RE.test(text) ? "customer_lights" : id && hasPast.has(id) ? "past" : "new";
     }
-    if (kind === "customer_lights") summary = summary ? `Ladders and tools · ${summary}` : "Ladders and tools only";
+    if (kind === "return") summary = returnScope(job).items.join(" + ") || "Return visit";
+    else if (kind === "customer_lights") summary = summary ? `Ladders and tools · ${summary}` : "Ladders and tools only";
     else if (!summary) summary = stripKindTag(job.title);
     result[job.id] = { kind, summary };
   }
@@ -762,11 +799,32 @@ const firstLine = (d: string) => d.split(/\r?\n/)[0].replace(/\s+/g, " ").trim()
 
 export function buildJobChecklist(
   job: Pick<FieldJob, "title" | "notes" | "jobType">,
-  kind: "past" | "new" | "customer_lights" | null,
+  kind: "past" | "new" | "customer_lights" | "return" | null,
   items: InstallItem[],
+  prevCant: string[] = [],
 ): JobChecklist {
   const isRemoval = job.jobType === "removal";
   const ladder = ladderFromText(`${job.title} ${job.notes}`);
+
+  // Return visit: the house is already lit. Only what's being fixed matters.
+  if (isReturnJob(job)) {
+    const { items: fixes, bring } = returnScope(job, prevCant);
+    const ladderItemR = ladder ? `Ladder: ${ladder}` : "Ladders (check the house height)";
+    return {
+      load: [
+        ...bring,
+        "Spare bulbs / strands for the fix",
+        "Clips",
+        "Extension cords",
+        ...(/timer/i.test(`${job.title} ${job.notes}`) ? ["Spare timer"] : []),
+        ...(bring.some((b) => /ladder/i.test(b)) ? [] : [ladderItemR]),
+      ].filter((v, i, a) => a.indexOf(v) === i),
+      site: [],
+      steps: [...(fixes.length ? fixes : ["Fix what the office listed"]), "Everything on and working (timer checked)"],
+      photoAreas: (fixes.length ? fixes : ["The fixed area"]).map((f) => `Before & after: ${f}`),
+      ladder,
+    };
+  }
   const scope = items
     .map((i) => firstLine(i.description) + (Number.isFinite(i.quantity) && i.quantity !== 1 ? ` × ${Number(i.quantity.toFixed(2))}` : ""))
     .filter(Boolean);
@@ -846,6 +904,28 @@ export function checklistGaps(list: JobChecklist, marks: Record<string, Checklis
   };
 }
 
+/** Steps the last crew at this customer marked "Can't finish", with the reason. */
+export async function previousCantFinish(orgId: string, job: Pick<FieldJob, "id" | "customerId" | "scheduledDate">): Promise<string[]> {
+  if (!job.customerId) return [];
+  const { data } = await createAdminClient()
+    .from("scheduled_jobs")
+    .select("job_checklist, return_reason, scheduled_date")
+    .eq("org_id", orgId)
+    .eq("customer_id", job.customerId)
+    .neq("id", job.id)
+    .lte("scheduled_date", job.scheduledDate)
+    .in("status", ["completed", "needs_return", "in_progress"])
+    .order("scheduled_date", { ascending: false })
+    .limit(1);
+  const prev = data?.[0] as any;
+  if (!prev) return [];
+  const out: string[] = [];
+  for (const [k, m] of Object.entries((prev.job_checklist ?? {}) as Record<string, ChecklistMark>)) {
+    if (k.startsWith("step:") && m?.s === "cant") out.push(`${k.slice(5).replace(/^Install /, "")} (${m.reason ?? "not finished"})`);
+  }
+  return out;
+}
+
 /** Everything the gates need for one job, loaded fresh on the server. */
 export async function loadJobChecklist(orgId: string, job: FieldJob) {
   const admin = createAdminClient();
@@ -855,7 +935,8 @@ export async function loadJobChecklist(orgId: string, job: FieldJob) {
     admin.from("scheduled_jobs").select("job_checklist").eq("id", job.id).eq("org_id", orgId).maybeSingle(),
   ]);
   const kind = (badges as Record<string, JobBadge>)[job.id]?.kind ?? null;
-  const list = buildJobChecklist(job, kind, items);
+  const prevCant = isReturnJob(job) ? await previousCantFinish(orgId, job) : [];
+  const list = buildJobChecklist(job, kind, items, prevCant);
   const marks = ((row?.job_checklist as Record<string, ChecklistMark>) ?? {}) as Record<string, ChecklistMark>;
   return { list, marks, kind, items };
 }

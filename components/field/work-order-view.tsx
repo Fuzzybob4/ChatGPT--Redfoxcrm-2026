@@ -29,6 +29,7 @@ const photoSrc = (pathname: string) => `/api/file/photo?pathname=${encodeURIComp
 export function WorkOrderView({
   jobId,
   isRemoval,
+  isReturn = false,
   kind,
   areas,
   checklist,
@@ -43,6 +44,7 @@ export function WorkOrderView({
   maxVideoMb?: number;
   jobId: string;
   isRemoval: boolean;
+  isReturn?: boolean;
   kind: "past" | "new" | "customer_lights" | null;
   areas: WorkArea[];
   checklist: JobChecklist;
@@ -160,7 +162,7 @@ export function WorkOrderView({
 
           {/* Step 0: before leaving the shop */}
           <StepCard n={0} title="Load the truck" sub="Before you leave the shop" done={loadDone} total={checklist.load.length}
-            note={kind === "past" ? "Returning customer: their lights are in a tote." : kind === "customer_lights" ? "Customer owns the lights. Bring tools, clips and cords." : kind === "new" ? "New customer: load new materials." : undefined}>
+            note={isReturn ? "Return visit: their lights are already up. Bring only what's needed for the fix." : kind === "past" ? "Returning customer: their lights are in a tote." : kind === "customer_lights" ? "Customer owns the lights. Bring tools, clips and cords." : kind === "new" ? "New customer: load new materials." : undefined}>
             {checklist.load.map((item) => (
               <TwoWay key={item} label={item} state={marks[`load:${item}`]?.s} yes="loaded" no="missing" yesLabel="Loaded" noLabel="Missing"
                 disabled={!canEdit} onChange={(st) => mark(`load:${item}`, st)} />
@@ -179,7 +181,7 @@ export function WorkOrderView({
           )}
 
           {/* Scope steps */}
-          <StepCard n={checklist.site.length ? 2 : 1} title={isRemoval ? "Take it down" : "Do the work"} done={stepsDone} total={checklist.steps.length}>
+          <StepCard n={checklist.site.length ? 2 : 1} title={isReturn ? "What needs fixing" : isRemoval ? "Take it down" : "Do the work"} done={stepsDone} total={checklist.steps.length}>
             {checklist.steps.map((step) => {
               const m = marks[`step:${step}`];
               return (
@@ -221,14 +223,14 @@ export function WorkOrderView({
           </StepCard>
 
           {/* Before you leave */}
-          <StepCard n={checklist.site.length ? 3 : 2} title="Before you leave" sub="Completion photos">
+          <StepCard n={checklist.site.length ? 3 : 2} title="Before you leave" sub={isReturn ? "Before & after photos of every fix" : "Completion photos"}>
             <ul className="flex flex-col gap-1 text-[15px]">
               {checklist.photoAreas.map((a) => (
                 <li key={a} className="flex items-center gap-2"><Camera className="size-4 text-muted-foreground" aria-hidden="true" />Photo: {a}</li>
               ))}
             </ul>
             {canEdit && <div className="pt-1"><PhotoCapture jobId={jobId} /></div>}
-            {canEdit && !isRemoval && (
+            {canEdit && !isRemoval && !isReturn && (
               <div className="border-t border-border pt-3">
                 <p className="mb-2 text-sm font-semibold">Walkthrough video (for next year&apos;s crew)</p>
                 <VideoCapture jobId={jobId} maxMb={maxVideoMb} />
@@ -239,7 +241,9 @@ export function WorkOrderView({
 
           {areas.length > 0 && (
             <section className="flex flex-col gap-2">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Details by area</h2>
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {isReturn ? "Original install (already up, for reference)" : "Details by area"}
+              </h2>
               {areas.map((a) => (
                 <div key={a.name} className="overflow-hidden rounded-xl border border-border bg-card">
                   <button type="button" onClick={() => setOpen((o) => ({ ...o, [a.name]: !o[a.name] }))}

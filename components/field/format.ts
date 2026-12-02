@@ -60,3 +60,25 @@ export const RETURN_REASONS = {
   other: "Other",
 } as const;
 export type ReturnReason = keyof typeof RETURN_REASONS;
+
+
+/**
+ * The job-type chip: red "Return visit" for trips back, orange "Install" until
+ * it's done, then green "Installed". Removal and service keep neutral colors.
+ */
+export function jobTypeChip(job: { jobType: string; title: string; notes?: string | null; status: string }): { label: string; className: string } {
+  const isReturn = /^\s*\[\s*return\b[^\]]*\]/i.test(job.title ?? "") || /\breturn visit\b/i.test(job.notes ?? "");
+  const done = job.status === "completed";
+  if (isReturn) {
+    return done
+      ? { label: "Return · fixed", className: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" }
+      : { label: "Return visit", className: "bg-red-600 text-white" };
+  }
+  const t = jobTypeLabel(job.jobType);
+  if (t === "Install") {
+    return done
+      ? { label: "Installed", className: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" }
+      : { label: "Install", className: "bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300" };
+  }
+  return { label: t, className: "bg-muted text-muted-foreground" };
+}

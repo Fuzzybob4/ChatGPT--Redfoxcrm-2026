@@ -2,11 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, Clock, Home, MapPin, Navigation, Pencil, Phone, User, Wrench } from "lucide-react";
 
-import { getAccessibleJob, getAssignedJobs, getFieldContext, getInstallItems, getOpenTimeEntry, isOpenStatus, crewTextFilter, crewLeadStillWorking, getJobBadges, getCustomerVideos, buildJobChecklist, checklistGaps, type ChecklistMark } from "@/lib/field";
+import { getAccessibleJob, getAssignedJobs, getFieldContext, getInstallItems, getOpenTimeEntry, isOpenStatus, crewTextFilter, crewLeadStillWorking, getJobBadges, getCustomerVideos, buildJobChecklist, isReturnJob, previousCantFinish, returnScope, checklistGaps, type ChecklistMark } from "@/lib/field";
 import { WorkOrderView, type WorkArea } from "@/components/field/work-order-view";
 import { JobActionBar } from "@/components/field/job-action-bar";
 import type { FieldPhoto } from "@/components/field/field-photo-gallery";
-import { STATUS_LABEL, directionsUrl, formatClock, formatDay, jobTypeLabel, meaningfulTitle } from "@/components/field/format";
+import { STATUS_LABEL, directionsUrl, formatClock, formatDay, jobTypeChip, meaningfulTitle } from "@/components/field/format";
 
 export default async function FieldJobPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -108,13 +108,17 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
   const isRemoval = job.jobType === "removal";
   const videos = job.customerId ? await getCustomerVideos(org.orgId, job.customerId) : [];
   const { MAX_VIDEO_BYTES } = await import("@/lib/storage-usage");
-  const checklist = buildJobChecklist(job, (kind as "past" | "new" | "customer_lights" | undefined) ?? null, items);
+  const isReturn = isReturnJob(job);
+  const prevCant = isReturn ? await previousCantFinish(org.orgId, job) : [];
+  const checklist = buildJobChecklist(job, (kind as "past" | "new" | "customer_lights" | "return" | undefined) ?? null, items, prevCant);
+  const returnItems = isReturn ? returnScope(job, prevCant).items : [];
   const marks = ((checkRow as any)?.job_checklist ?? {}) as Record<string, ChecklistMark>;
   const gaps = checklistGaps(checklist, marks);
-  const headline =
-    meaningfulTitle(job.title, job.customerName) ||
+  const headline = isReturn
+    ? returnItems.join(" + ") || "Return visit"
+    : meaningfulTitle(job.title, job.customerName) ||
     (items.length ? items.slice(0, 3).map((i) => i.description.split(/\r?\n/)[0].trim()).join(" + ") : "");
-  const kindLabel = kind === "past" ? "Past · pull tote" : kind === "customer_lights" ? "Customer lights" : kind === "new" ? "New · new materials" : null;
+  const kindLabel = isReturn ? null : kind === "past" ? "Past · pull tote" : kind === "customer_lights" ? "Customer lights" : kind === "new" ? "New · new materials" : null;
   const kindClass =
     kind === "past"
       ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
@@ -184,7 +188,10 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
           {/* When */}
           <section className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4 text-sm">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold">{jobTypeLabel(job.jobType)}</span>
+              {(() => {
+                const chip = jobTypeChip(job);
+                return <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${chip.className}`}>{chip.label}</span>;
+              })()}
               <span className={`text-xs font-semibold ${job.status === "in_progress" ? "text-primary" : "text-muted-foreground"}`}>
                 {STATUS_LABEL[job.status] ?? job.status}
               </span>
@@ -202,13 +209,18 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
 
         {/* What we're doing */}
         {headline && (
-          <section className="flex items-start gap-3 rounded-xl bg-primary/10 p-4">
-            <Wrench className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden="true" />
+          <section className={`flex items-start gap-3 rounded-xl p-4 ${isReturn ? "bg-red-600 text-white" : "bg-primary/10"}`}>
+            <Wrench className={`mt-0.5 size-6 shrink-0 ${isReturn ? "" : "text-primary"}`} aria-hidden="true" />
             <div className="min-w-0">
-              <p className="text-lg font-extrabold uppercase leading-tight text-primary">
-                {isRemoval ? "Removal" : "Install"}: {headline}
+              <p className={`text-lg font-extrabold uppercase leading-tight ${isReturn ? "" : "text-primary"}`}>
+                {isReturn ? "Return visit" : isRemoval ? "Removal" : "Install"}: {headline}
               </p>
-              {items.length > 3 && <p className="text-sm text-muted-foreground">+ {items.length - 3} more item{items.length - 3 === 1 ? "" : "s"} below</p>}
+              {isReturn && (
+                <p className="mt-1 text-sm opacity-90">
+                  The lights are already up. Only fix what&apos;s listed. Take a before and after photo of each fix.
+                </p>
+              )}
+              {!isReturn && items.length > 3 && <p className="text-sm text-muted-foreground">+ {items.length - 3} more item{items.length - 3 === 1 ? "" : "s"} below</p>}
             </div>
           </section>
         )}
@@ -216,6 +228,7 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
         <WorkOrderView
           jobId={job.id}
           isRemoval={isRemoval}
+          isReturn={isReturn}
           kind={(kind as "past" | "new" | "customer_lights" | undefined) ?? null}
           areas={areas}
           checklist={checklist}

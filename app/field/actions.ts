@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { checklistGaps, crewRoster, getAccessibleJob, getAssignedJobs, getFieldContext, isOpenStatus, loadJobChecklist, type ChecklistMark } from "@/lib/field";
+import { checklistGaps, crewRoster, isReturnJob, getAccessibleJob, getAssignedJobs, getFieldContext, isOpenStatus, loadJobChecklist, type ChecklistMark } from "@/lib/field";
 import { createNotification } from "@/lib/notifications-server";
 import { RETURN_REASONS, type ReturnReason } from "@/components/field/format";
 
@@ -161,7 +161,11 @@ export async function completeJob(
       admin.from("property_photos").select("id", { count: "exact", head: true }).eq("customer_id", job.customerId).gte("created_at", since),
       admin.from("customer_photos").select("id", { count: "exact", head: true }).eq("customer_id", job.customerId).gte("created_at", since),
     ]);
-    if (!(propCount ?? 0) && !(custCount ?? 0)) {
+    const taken = (propCount ?? 0) + (custCount ?? 0);
+    if (isReturnJob(job) && taken < 2) {
+      return { error: "Return visit: take a before and an after photo of what you fixed (at least 2 photos)." };
+    }
+    if (!taken) {
       return { error: "Take at least one photo of the finished install first (Take photo, above)." };
     }
   }

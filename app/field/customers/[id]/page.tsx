@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MessageSquare, Navigation, Phone } from "lucide-react";
 
-import { OFFICE_ROLES, canSeeCustomer, getFieldContext, getInstallItems, isOpenStatus, toFieldJob, crewTextFilter, getCustomerVideos } from "@/lib/field";
+import { OFFICE_ROLES, canSeeCustomer, getFieldContext, getInstallItems, isOpenStatus, toFieldJob, isReturnJob, returnScope, previousCantFinish, crewTextFilter, getCustomerVideos } from "@/lib/field";
 import { InstallVideoList } from "@/components/field/install-videos";
 import { InstallItems } from "@/components/field/install-items";
 import { FieldPhotoGallery, type FieldPhoto } from "@/components/field/field-photo-gallery";
@@ -63,6 +63,14 @@ export default async function FieldCustomerPage({ params }: { params: Promise<{ 
   const { loadBusinessRules } = await import("@/lib/schedule-server");
   const today = todayIn((await loadBusinessRules(admin, org.orgId)).timezone);
   const nextJob = fieldJobs.find((j) => isOpenStatus(j.status) && j.scheduledDate >= today) ?? null;
+  // A return visit is coming: put "what needs fixing" right at the top so the
+  // crew doesn't go hunting for install materials that are already up.
+  const returnJob = fieldJobs
+    .filter((j) => isReturnJob(j) && isOpenStatus(j.status) && j.scheduledDate >= today)
+    .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate))[0] ?? null;
+  const returnFix = returnJob
+    ? returnScope({ title: returnJob.title, notes: crewSafeText(returnJob.notes) }, await previousCantFinish(org.orgId, returnJob))
+    : null;
 
   // Money never shows on crew screens (see crewSafeText).
   const customerNotes = crewSafeText(customer.notes);
@@ -115,7 +123,31 @@ export default async function FieldCustomerPage({ params }: { params: Promise<{ 
         )}
       </div>
 
-      {nextJob && (
+      {returnJob && returnFix && (
+        <Link href={`/field/jobs/${returnJob.id}`} className="flex flex-col gap-2 rounded-xl border-2 border-red-600 bg-red-50 p-4 text-sm dark:bg-red-950/40">
+          <span className="w-fit rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white">Return visit</span>
+          <span className="font-semibold text-foreground">
+            {formatDay(returnJob.scheduledDate)}
+            {returnJob.startTime ? ` · ${formatClock(returnJob.startTime)}` : ""} · What needs fixing
+          </span>
+          {returnFix.items.length > 0 ? (
+            <ul className="flex list-disc flex-col gap-1 pl-5 text-foreground">
+              {returnFix.items.map((it) => (
+                <li key={it}>{it}</li>
+              ))}
+            </ul>
+          ) : (
+            <span className="text-muted-foreground">Open the job for details.</span>
+          )}
+          {returnFix.bring.length > 0 && (
+            <span className="text-foreground"><span className="font-semibold">Bring:</span> {returnFix.bring.join(", ")}</span>
+          )}
+          <span className="text-xs text-muted-foreground">The lights are already up. Only fix what's listed, with a before and after photo of each fix.</span>
+          <span className="font-semibold text-red-700 dark:text-red-400">Open return visit →</span>
+        </Link>
+      )}
+
+      {nextJob && nextJob.id !== returnJob?.id && (
         <Link href={`/field/jobs/${nextJob.id}`} className="rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
           <span className="block text-xs font-semibold uppercase tracking-wider text-primary">Next job</span>
           <span className="block font-semibold text-foreground">

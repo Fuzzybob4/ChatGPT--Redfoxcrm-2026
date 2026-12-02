@@ -7,7 +7,7 @@ import { Box, ChevronRight, House, MapPin, Sparkles, Timer } from "lucide-react"
 import type { FieldJob, JobBadge, OpenTimeEntry } from "@/lib/field";
 import { cn } from "@/lib/utils";
 import { ElapsedTimer } from "./elapsed-timer";
-import { STATUS_LABEL, formatClock, formatDay, jobTypeLabel, localToday, meaningfulTitle } from "./format";
+import { STATUS_LABEL, formatClock, formatDay, jobTypeChip, localToday, meaningfulTitle } from "./format";
 
 interface Section {
   key: string;
@@ -95,6 +95,7 @@ const BADGE_STYLE: Record<JobBadge["kind"], { label: string; className: string; 
   past: { label: "Past · pull tote", className: "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300", Icon: Box },
   new: { label: "New · new materials", className: "bg-orange-50 text-orange-800 dark:bg-orange-950 dark:text-orange-300", Icon: Sparkles },
   customer_lights: { label: "Customer lights", className: "bg-violet-50 text-violet-800 dark:bg-violet-950 dark:text-violet-300", Icon: House },
+  return: { label: "Return visit", className: "bg-red-600 text-white", Icon: Sparkles },
 };
 
 function CustomerBadge({ badge }: { badge: JobBadge }) {
@@ -129,10 +130,11 @@ function JobCard({ job, badge, clockedInSince }: { job: FieldJob; badge?: JobBad
 
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
-            {jobTypeLabel(job.jobType)}
-          </span>
-          {badge && <CustomerBadge badge={badge} />}
+          {(() => {
+            const chip = jobTypeChip(job);
+            return <span className={cn("rounded px-1.5 py-0.5 text-xs font-semibold", chip.className)}>{chip.label}</span>;
+          })()}
+          {badge && badge.kind !== "return" && <CustomerBadge badge={badge} />}
           {(job.status !== "scheduled" || !badge) && (
             <span className={cn("text-xs font-medium", active ? "text-primary" : "text-muted-foreground")}>
               {STATUS_LABEL[job.status] ?? job.status}
