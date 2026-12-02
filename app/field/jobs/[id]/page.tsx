@@ -229,6 +229,7 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
           jobId={job.id}
           isRemoval={isRemoval}
           isReturn={isReturn}
+          originalItems={isReturn ? items.filter((i) => !/\b(fee|removal|take ?down|storage|travel|trip charge|labor|discount|deposit)\b/i.test(i.description)).map((i) => firstLine(i.description) + (i.quantity && i.quantity !== 1 ? ` × ${Number(i.quantity.toFixed(2))}` : "")) : []}
           kind={(kind as "past" | "new" | "customer_lights" | undefined) ?? null}
           areas={areas}
           checklist={checklist}

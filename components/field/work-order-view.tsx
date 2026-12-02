@@ -1,5 +1,7 @@
 "use client";
 
+import { isVagueFix } from "./format";
+
 import { useState, useTransition } from "react";
 import { Check, X } from "lucide-react";
 import { setChecklistMark } from "@/app/field/actions";
@@ -39,12 +41,15 @@ export function WorkOrderView({
   photos,
   videos = [],
   maxVideoMb = 50,
+  originalItems = [],
 }: {
   videos?: InstallVideo[];
   maxVideoMb?: number;
   jobId: string;
   isRemoval: boolean;
   isReturn?: boolean;
+  /** Return visits: the original install list, shown under a vague fix like "Install missed items". */
+  originalItems?: string[];
   kind: "past" | "new" | "customer_lights" | null;
   areas: WorkArea[];
   checklist: JobChecklist;
@@ -200,6 +205,19 @@ export function WorkOrderView({
                       </button>
                     )}
                   </div>
+                  {isReturn && isVagueFix(step) && m?.s !== "done" && (
+                    <div className="ml-11 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950/40">
+                      <p className="font-semibold text-amber-900 dark:text-amber-200">Which items? Check against the original install:</p>
+                      {originalItems.length ? (
+                        <ul className="mt-1 list-disc pl-5 text-foreground">
+                          {originalItems.map((it) => <li key={it}>{it}</li>)}
+                        </ul>
+                      ) : (
+                        <p className="mt-1 text-foreground">No install list on file.</p>
+                      )}
+                      <p className="mt-1 text-xs text-muted-foreground">Anything on this list that isn&apos;t up is what was missed. Not sure? Call the office before you leave the shop.</p>
+                    </div>
+                  )}
                   {m?.s === "cant" && cantFor !== step && (
                     <p className="ml-11 text-sm text-amber-700 dark:text-amber-400">
                       Can&apos;t finish: {m.reason}{" "}

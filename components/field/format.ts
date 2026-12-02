@@ -82,3 +82,12 @@ export function jobTypeChip(job: { jobType: string; title: string; notes?: strin
   }
   return { label: t, className: "bg-muted text-muted-foreground" };
 }
+
+/**
+ * A return-visit fix that doesn't say *which* items ("Install missed items",
+ * "Finish install"). The crew gets the original install list under it so
+ * they can find what isn't up yet.
+ */
+export function isVagueFix(step: string): boolean {
+  return /\b(missed|missing|finish(ing)? (the )?install|rest of (the )?(install|items|lights)|remaining|left ?over items)\b/i.test(step);
+}
