@@ -10,6 +10,7 @@ import { InvoiceWorkOrders } from "@/components/invoices/invoice-work-orders";
 
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
+import { InvoiceStateChips } from "@/components/invoices/invoice-state";
 import {
   Card,
   CardContent,
@@ -152,7 +153,7 @@ export default function InvoiceDetailPage({ params }: Props) {
                   })()}
                 </div>
                 <div className="flex flex-col items-end gap-1.5">
-                  <StatusBadge status={invoice.status} />
+                  <InvoiceStateChips invoice={invoice} total={total} jobs={jobs.filter((j) => j.invoiceId === invoice.id)} />
                   {invoice.status !== "Draft" && (Number((invoice as any).viewCount ?? 0) > 0 || !invoice.invoiceNumber.startsWith("SQ-")) && (
                     <span className="text-right text-xs text-muted-foreground">
                       {Number((invoice as any).viewCount ?? 0) > 0
@@ -236,7 +237,7 @@ export default function InvoiceDetailPage({ params }: Props) {
 
               {/* Total */}
               <div className="flex justify-end">
-                <div className="w-48">
+                <div className="w-56">
                   <div className="flex justify-between text-sm py-1.5">
                     <span className="text-muted-foreground">Subtotal</span>
                     <span className="font-medium">${total.toFixed(2)}</span>
@@ -248,8 +249,21 @@ export default function InvoiceDetailPage({ params }: Props) {
                   <Separator className="my-2" />
                   <div className="flex justify-between text-base font-bold py-1">
                     <span>Total</span>
-                    <span className="text-primary">${total.toFixed(2)}</span>
+                    <span className={invoice.amountPaid > 0 ? "" : "text-primary"}>${total.toFixed(2)}</span>
                   </div>
+                  {invoice.amountPaid > 0 && (
+                    <>
+                      <div className="flex justify-between text-sm py-1.5 text-emerald-700 dark:text-emerald-400">
+                        <span>{invoice.amountPaid >= total - 0.005 ? "Paid" : "Deposit paid"}</span>
+                        <span className="font-medium">−${invoice.amountPaid.toFixed(2)}</span>
+                      </div>
+                      <Separator className="my-2" />
+                      <div className="flex justify-between text-base font-bold py-1">
+                        <span>Balance due</span>
+                        <span className="text-primary">${Math.max(0, total - invoice.amountPaid).toFixed(2)}</span>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
 

@@ -6,6 +6,7 @@ import { Plus, Search, Send, CheckCircle, AlertCircle, Trash2, Download, GitMerg
 
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
+import { InvoiceStateChips } from "@/components/invoices/invoice-state";
 import { StatCard } from "@/components/stat-card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -36,7 +37,7 @@ export default function InvoicesPage() {
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"all" | "deposit" | InvoiceStatus>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const { loading, invoices: allInvoices, estimates: allEstimates, getCustomerById } = useData();
+  const { loading, invoices: allInvoices, estimates: allEstimates, getCustomerById, jobs: allJobs } = useData();
   const { selectedLocationId } = useLocation();
   const invoices = selectedLocationId
     ? allInvoices.filter((i) => i.locationId === selectedLocationId)
@@ -350,7 +351,7 @@ export default function InvoicesPage() {
                                 ${total.toLocaleString()}
                               </TableCell>
                               <TableCell>
-                                <StatusBadge status={inv.status} />
+                                <InvoiceStateChips invoice={inv} total={getInvoiceTotal(inv)} jobs={allJobs.filter((j) => j.invoiceId === inv.id)} align="start" />
                                 <DepositLine inv={inv} />
                               </TableCell>
                               <TableCell className="text-right">
@@ -417,7 +418,7 @@ export default function InvoicesPage() {
                               <p className="font-semibold text-sm">
                                 ${total.toLocaleString()}
                               </p>
-                              <StatusBadge status={inv.status} className="mt-1" />
+                              <InvoiceStateChips invoice={inv} total={getInvoiceTotal(inv)} jobs={allJobs.filter((j) => j.invoiceId === inv.id)} className="mt-1" />
                               <DepositLine inv={inv} />
                             </div>
                           </div>
