@@ -35,6 +35,7 @@ export async function approveEstimate(
   if (!found) return { ok: false, error: "This estimate link is no longer valid." };
   const { db, estimate } = found;
   if (estimate.declined_at) return { ok: false, error: "This estimate was declined. Please contact the business." };
+  if ((estimate as { status?: string }).status === "cancelled") return { ok: false, error: "This estimate was cancelled. Please contact the business." };
   if (estimate.valid_until && !estimate.invoice_id && new Date(estimate.valid_until + "T23:59:59") < new Date()) {
     return { ok: false, error: "This estimate has expired. Please contact the business for an updated one." };
   }

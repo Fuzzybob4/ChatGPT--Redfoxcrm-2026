@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, Send, Printer, Download } from "lucide-react";
 import { MarkAsPaidDialog } from "@/components/invoices/mark-as-paid-dialog";
 import { RefundDialog } from "@/components/invoices/refund-dialog";
+import { CancelButton } from "@/components/invoices/cancel-button";
 import { InvoiceWorkOrders } from "@/components/invoices/invoice-work-orders";
 
 import { PageHeader } from "@/components/page-header";
@@ -75,7 +76,7 @@ export default function InvoiceDetailPage({ params }: Props) {
         title={invoice.invoiceNumber}
         description={customer?.name}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -103,6 +104,9 @@ export default function InvoiceDetailPage({ params }: Props) {
                 total={total}
                 onComplete={() => startTransition(async () => { await refresh(); })}
               />
+            )}
+            {!["Paid", "Cancelled"].includes(String(invoice.status)) && !(invoice.amountPaid > 0) && (
+              <CancelButton kind="invoice" id={invoice.id} onDone={() => startTransition(async () => { await refresh(); })} />
             )}
             {invoice.amountPaid > 0 && (
               <RefundDialog invoiceId={invoice.id} onComplete={() => startTransition(async () => { await refresh(); })} />

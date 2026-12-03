@@ -156,7 +156,7 @@ export async function runSquareSync(orgId: string, { geocodeBudgetMs = 120_000 }
 
     const { data: knownInvoices } = await db
       .from("invoices")
-      .select("id, square_invoice_id, status, amount_paid")
+      .select("id, square_invoice_id, status, amount_paid, cancelled_at")
       .eq("org_id", orgId)
       .not("square_invoice_id", "is", null);
     const { data: needItems } = await db
@@ -185,6 +185,8 @@ export async function runSquareSync(orgId: string, { geocodeBudgetMs = 120_000 }
 
       if (known) {
         if (known.status === a.status && Number(known.amount_paid ?? 0) === a.paid) { invoicesSkipped++; continue; }
+        // Cancelled in RedFox: stays cancelled unless Square shows money came in.
+        if ((known as { cancelled_at?: string | null }).cancelled_at && a.paid <= 0) { invoicesSkipped++; continue; }
         const { error } = await db
           .from("invoices")
           .update({

@@ -27,7 +27,7 @@ export default async function PublicEstimatePage({ params }: Props) {
     )
     .eq("approval_token", token)
     .maybeSingle();
-  if (!estimate || (estimate as { archived_at?: string | null }).archived_at) notFound();
+  if (!estimate || (estimate as { archived_at?: string | null }).archived_at || (estimate as { status?: string }).status === "cancelled") notFound();
 
   const [{ data: profile }, { data: org }, { data: customer }] = await Promise.all([
     db.from("business_profiles").select("business_name, phone, email, website").eq("org_id", estimate.org_id).maybeSingle(),

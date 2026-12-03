@@ -22,6 +22,7 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'approved', label: 'Approved · pending payment' },
   { key: 'paid', label: 'Paid' },
   { key: 'declined', label: 'Declined' },
+  { key: 'cancelled', label: 'Cancelled' },
   { key: 'archived', label: 'Archived' },
   { key: 'all', label: 'All' },
 ];

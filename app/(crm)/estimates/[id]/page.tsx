@@ -12,6 +12,7 @@ import { format } from 'date-fns';
 import { ArrowLeft, Download, Mail, Pencil } from 'lucide-react';
 import { EstimateApprovalPanel } from '@/components/estimates/estimate-approval-panel';
 import { EstimateManageButtons } from '@/components/estimates/estimate-manage-buttons';
+import { CancelButton } from '@/components/invoices/cancel-button';
 import { estimateStage } from '@/lib/estimate-stage';
 import { formatPropertyAddress } from '@/components/customers/property-picker';
 
@@ -80,6 +81,14 @@ export default function EstimateDetailPage() {
                 <Pencil className="w-4 h-4 mr-2" />
                 Edit
               </Button>
+            )}
+            {stage.key !== 'cancelled' && stage.key !== 'paid' && stage.key !== 'archived' && estimate.status !== 'Draft' && (
+              <CancelButton
+                kind="estimate"
+                id={estimate.id}
+                hasLinkedInvoice={Boolean((estimate as { invoiceId?: string | null }).invoiceId)}
+                onDone={refresh}
+              />
             )}
             <EstimateManageButtons
               estimateId={estimate.id}

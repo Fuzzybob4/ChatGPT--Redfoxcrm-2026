@@ -168,6 +168,7 @@ export async function createPortalInvoiceCheckout(
   if (invoiceError || !invoice) throw new Error('Invoice not found');
   if (invoice.status === 'draft') throw new Error('This invoice has not been issued yet');
   if (invoice.status === 'paid') throw new Error('This invoice is already paid');
+  if (invoice.status === 'cancelled') throw new Error('This invoice was cancelled. Please contact the business.');
 
   const [{ data: products, error: productError }, { data: selections, error: selectionError }] =
     await Promise.all([
