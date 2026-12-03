@@ -97,7 +97,7 @@ export function AiConnectorSettings() {
           <Badge variant="secondary" className="text-[10px]">New</Badge>
         </CardTitle>
         <CardDescription className="text-xs">
-          Let Claude, ChatGPT or another AI assistant read your RedFox customers, schedule and invoices, so you can ask
+          Let Claude, ChatGPT, Gemini or another AI assistant read your RedFox customers, schedule and invoices, so you can ask
           things like &ldquo;What&apos;s on tomorrow?&rdquo; or &ldquo;Who still owes a balance?&rdquo;. It can only see your
           business, and it can&apos;t change anything.
         </CardDescription>
@@ -135,7 +135,7 @@ export function AiConnectorSettings() {
                     {copied ? "Copied" : "Copy"}
                   </Button>
                 </div>
-                <div className="grid gap-2 text-xs sm:grid-cols-2">
+                <div className="grid gap-2 text-xs sm:grid-cols-3">
                   <div className="rounded bg-background p-2">
                     <p className="font-semibold">Claude</p>
                     <p className="text-muted-foreground">
@@ -143,10 +143,17 @@ export function AiConnectorSettings() {
                     </p>
                   </div>
                   <div className="rounded bg-background p-2">
-                    <p className="font-semibold">ChatGPT</p>
+                    <p className="font-semibold">ChatGPT (paid plans)</p>
                     <p className="text-muted-foreground">
-                      Settings → Apps &amp; Connectors → Advanced → turn on Developer mode, then Create. Paste the link and
-                      choose No authentication.
+                      On chatgpt.com, add a custom MCP server (in Apps/Plugins). Paste the link and choose No authentication.
+                      On Business plans an admin may need to allow it first.
+                    </p>
+                  </div>
+                  <div className="rounded bg-background p-2">
+                    <p className="font-semibold">Gemini</p>
+                    <p className="text-muted-foreground">
+                      On gemini.google.com (personal Google account), add a custom app and paste the link. It then works in the
+                      Gemini phone app too.
                     </p>
                   </div>
                 </div>
