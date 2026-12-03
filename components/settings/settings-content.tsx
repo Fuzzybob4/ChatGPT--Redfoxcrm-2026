@@ -34,6 +34,7 @@ import { ADDONS, formatCents, getAddonsMonthlyCents } from "@/lib/pricing";
 import { saveBusinessProfile, setInvoiceRemindersEnabled } from "@/app/(crm)/settings/actions";
 import { HubspotIntegration, type HubspotStatus } from "@/components/settings/hubspot-integration";
 import { SquareIntegration, type SquareStatus } from "@/components/settings/square-integration";
+import { AiConnectorSettings } from "@/components/settings/ai-connector-settings";
 import { InstantQuoteSettings } from "@/components/settings/instant-quote-settings";
 import { BusinessRulesSettings } from "@/components/settings/business-rules-settings";
 import type { BusinessRulesInput } from "@/app/(crm)/settings/business-rules-actions";
@@ -465,6 +466,7 @@ export function SettingsContent({
                 )}
               </CardContent>
             </Card>
+            <AiConnectorSettings />
           </TabsContent>
 
           {/* ── Add-Ons ───────────────────────────────────────── */}

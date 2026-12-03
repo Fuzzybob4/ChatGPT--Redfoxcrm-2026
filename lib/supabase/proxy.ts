@@ -69,6 +69,7 @@ export async function updateSession(request: NextRequest) {
     '/api/portal/',      // customer portal actions (token verified)
     '/api/newsletter/',  // public newsletter signup
     '/api/calendar/',    // calendar subscription feeds (secret token in the URL)
+    '/api/mcp/',         // RedFox AI connector (secret key in the URL)
   ]
   const isPublicEndpoint = PUBLIC_PREFIXES.some((p) => request.nextUrl.pathname.startsWith(p))
 
