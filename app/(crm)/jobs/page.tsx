@@ -77,6 +77,20 @@ function nextButtonIcon(status: JobStatus): React.ElementType {
   return CheckCircle2;
 }
 
+/** "13:30:00" → "1:30 PM" */
+function clock12(t: string | null | undefined): string {
+  const m = String(t ?? "").match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return "";
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+}
+/** "2026-12-04" → "Fri, Dec 4" */
+function dayLabel(d: string | null | undefined): string {
+  if (!d) return "";
+  const dt = new Date(`${d.slice(0, 10)}T12:00:00`);
+  return Number.isNaN(dt.getTime()) ? d : dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+
 // ── Work Order Card ────────────────────────────────────────────────────────
 
 function WorkOrderCard({
@@ -146,7 +160,8 @@ function WorkOrderCard({
   // and just never closed out, so "Mark completed" is the useful button.
   const isPastOpen = isOpen && job.scheduledDate < new Date().toLocaleDateString("en-CA");
   const address = [job.address, job.city].filter(Boolean).join(", ");
-  const timeLabel = job.scheduledTime ? job.scheduledTime.slice(0, 5) : null;
+  const timeLabel = job.scheduledTime ? clock12(job.scheduledTime) : null;
+  const dateLabel = dayLabel(job.scheduledDate);
 
   return (
     <>
@@ -269,10 +284,13 @@ function WorkOrderCard({
               </div>
             )}
             <div className="flex items-center gap-3 flex-wrap">
-              {timeLabel && (
+              {(dateLabel || timeLabel) && (
                 <div className="flex items-center gap-1.5">
                   <Clock className="size-3 shrink-0" />
-                  <span>{timeLabel}{job.durationMins ? ` · ${job.durationMins} min` : ""}</span>
+                  <span className="font-medium text-foreground">
+                    {[dateLabel, timeLabel].filter(Boolean).join(" · ")}
+                  </span>
+                  {job.durationMins ? <span>· {job.durationMins} min</span> : null}
                 </div>
               )}
               {job.technicianName && (
@@ -548,7 +566,7 @@ function CalendarView({
                   <div className="hidden sm:flex sm:flex-col sm:gap-0.5">
                     {dayJobs.slice(0, 2).map((j) => (
                       <div key={j.id} className={`text-[9px] leading-tight truncate rounded px-1 py-0.5 border ${STATUS_STYLES[j.status].badge}`}>
-                        {j.scheduledTime?.slice(0, 5)} {j.title}
+                        {clock12(j.scheduledTime)} {j.title}
                       </div>
                     ))}
                     {dayJobs.length > 2 && <span className="text-[10px] text-muted-foreground pl-1">+{dayJobs.length - 2}</span>}
@@ -585,7 +603,7 @@ function CalendarView({
                     <CardContent className="py-3 px-4">
                       <div className="flex items-start justify-between gap-2">
                         <p className="font-medium text-sm leading-tight">
-                          {j.scheduledTime && <span className="mr-1.5 font-normal text-muted-foreground">{j.scheduledTime.slice(0, 5)}</span>}
+                          {j.scheduledTime && <span className="mr-1.5 font-normal text-muted-foreground">{clock12(j.scheduledTime)}</span>}
                           {getCustomerById(j.customerId)?.name ?? j.title}
                         </p>
                         <span className={`text-[11px] px-2 py-0.5 rounded-full border shrink-0 ${STATUS_STYLES[j.status]?.badge ?? ""}`}>{j.status}</span>
