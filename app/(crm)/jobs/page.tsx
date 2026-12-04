@@ -7,7 +7,7 @@ import {
   Search, CalendarDays, LayoutList, Navigation, Play,
   CheckCircle2, Plus, Users, Truck, Wrench, MapPin, Clock,
   ChevronLeft, ChevronRight, MoreVertical, AlertTriangle, Scissors,
-  Archive, ArchiveRestore, Trash2, CalendarPlus,
+  Archive, ArchiveRestore, Trash2, CalendarPlus, ClipboardList, Pencil,
 } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
@@ -90,6 +90,7 @@ function WorkOrderCard({
   employees: Employee[];
   onRefresh: () => void;
 }) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [reassignOpen, setReassignOpen] = useState(false);
   const [removalOpen, setRemovalOpen] = useState(false);
@@ -156,7 +157,7 @@ function WorkOrderCard({
           <div className="flex items-start justify-between gap-2 mb-2.5">
             <div className="flex items-center gap-2 min-w-0">
               <TypeIcon className="size-4 shrink-0 text-muted-foreground" />
-              <p className="font-semibold text-sm leading-tight truncate">{job.title}</p>
+              <Link href={`/field/jobs/${job.id}`} className="font-semibold text-sm leading-tight truncate hover:underline">{job.title}</Link>
             </div>
             {/* Always-visible menu — no hover required on mobile */}
             <DropdownMenu>
@@ -172,6 +173,21 @@ function WorkOrderCard({
                 <DropdownMenuGroup>
                   <DropdownMenuLabel className="text-xs">Work Order</DropdownMenuLabel>
                 </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => router.push(`/field/jobs/${job.id}`)}>
+                  <ClipboardList className="size-3.5 mr-2" />
+                  Open work order
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.push(`/field/jobs/${job.id}/edit`)}>
+                  <Pencil className="size-3.5 mr-2" />
+                  Edit work order
+                </DropdownMenuItem>
+                {job.customerId && (
+                  <DropdownMenuItem onClick={() => router.push(`/customers/${job.customerId}`)}>
+                    <Users className="size-3.5 mr-2" />
+                    Customer profile
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 {isOpen && (
                   <DropdownMenuItem onClick={() => run(() => markJobsCompleted([job.id]))}>
@@ -240,7 +256,11 @@ function WorkOrderCard({
           <div className="space-y-1.5 text-xs text-muted-foreground mb-4">
             <div className="flex items-center gap-1.5">
               <Users className="size-3 shrink-0" />
-              <span className="truncate">{customerName}</span>
+              {job.customerId ? (
+                <Link href={`/customers/${job.customerId}`} className="truncate font-medium text-primary hover:underline">{customerName}</Link>
+              ) : (
+                <span className="truncate">{customerName}</span>
+              )}
             </div>
             {address && (
               <div className="flex items-center gap-1.5">
@@ -262,6 +282,21 @@ function WorkOrderCard({
                 </div>
               )}
             </div>
+          </div>
+
+          <div className="mb-3 grid grid-cols-2 gap-2">
+            <Button variant="outline" size="sm" className="h-9" render={<Link href={`/field/jobs/${job.id}`} />}>
+              <ClipboardList className="size-3.5 mr-1.5" /> Work order
+            </Button>
+            {job.customerId ? (
+              <Button variant="outline" size="sm" className="h-9" render={<Link href={`/customers/${job.customerId}`} />}>
+                <Users className="size-3.5 mr-1.5" /> Customer
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" className="h-9" render={<Link href={`/field/jobs/${job.id}/edit`} />}>
+                <Pencil className="size-3.5 mr-1.5" /> Edit
+              </Button>
+            )}
           </div>
 
           {/* Active timestamps */}
