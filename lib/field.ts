@@ -605,10 +605,10 @@ export type CustomerKind = "past" | "new" | "customer_lights";
 
 /** A trip back to fix, finish or replace something: "[RETURN] …" or notes saying RETURN VISIT. */
 export function isReturnJob(job: Pick<FieldJob, "title" | "notes">): boolean {
-  return /^\s*\[\s*return\b[^\]]*\]/i.test(job.title ?? "") || /\breturn visit\b/i.test(job.notes ?? "");
+  return /^\s*\[\s*(return|go[\s-]?back)\b[^\]]*\]/i.test(job.title ?? "") || /\breturn visit\b/i.test(job.notes ?? "");
 }
 
-const RETURN_TAG_RE = /^\s*\[\s*return\b[^\]]*\]\s*/i;
+const RETURN_TAG_RE = /^\s*\[\s*(?:return|go[\s-]?back)\b[^\]]*\]\s*/i;
 const BRING_RE = /\b(?:bring|grab|need)\s+(?:the\s+)?(.+)$/i;
 
 /**

@@ -91,8 +91,15 @@ export async function startJob(jobId: string, location?: string | null): Promise
 
   // Job time goes to the lead plus crew members who have started their own day
   // (Start day). Nobody gets put on the clock just because the lead did.
-  const crewId = job.crewId ?? employee.crewId;
-  const crewMates = crewId ? await crewRoster(admin, org.orgId, crewId) : [];
+  // A job with no crew (e.g. one assigned to just the owner) only puts the
+  // people assigned to it on the clock, never the starter's whole crew.
+  const crewId = job.crewId;
+  let crewMates: string[] = [];
+  if (crewId) crewMates = await crewRoster(admin, org.orgId, crewId);
+  else {
+    const { data: row } = await admin.from("scheduled_jobs").select("assigned_employees").eq("id", jobId).maybeSingle();
+    crewMates = ((row?.assigned_employees ?? []) as string[]).filter((id) => id !== employee.id);
+  }
   const { data: onDay } = crewMates.length
     ? await admin
         .from("time_entries")

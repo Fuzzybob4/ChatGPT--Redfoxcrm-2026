@@ -212,7 +212,11 @@ export function JobActionBar({ jobId, status, clockedInSince, loggedMs, busyElse
               Pause
             </Button>
           ) : (
-            <span />
+            <Button type="button" variant="outline" className="h-11 font-semibold" disabled={isPending}
+              onClick={() => { setNotes(""); setDone({}); setMode("finish"); }}>
+              <CheckCircle2 className="size-4" />
+              Finish job
+            </Button>
           )}
           <Button type="button" variant="outline" className="h-11" disabled={isPending} onClick={() => { setNotes(""); setReason(null); setMode("return"); }}>
             <RotateCcw className="size-4" />
