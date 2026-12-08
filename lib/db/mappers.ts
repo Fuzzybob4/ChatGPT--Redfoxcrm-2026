@@ -105,6 +105,11 @@ export function mapInvoice(row: Record<string, any>, lineItemRows: Record<string
   viewCount: number;
   lastViewedAt: string | null;
   propertyId: string | null;
+  subtotal: number | null;
+  taxRate: number;
+  taxAmount: number;
+  title: string | null;
+  description: string | null;
 } {
   const total = money(row.total_amount, row.total_cents);
   const status = (titleCase(row.status) as InvoiceStatus) || 'Draft';
@@ -144,6 +149,11 @@ export function mapInvoice(row: Record<string, any>, lineItemRows: Record<string
     // extra normalized fields
     total,
     amountPaid: money(row.amount_paid, row.amount_paid_cents),
+    subtotal: row.subtotal != null ? toNum(row.subtotal) : null,
+    taxRate: row.tax_rate != null ? toNum(row.tax_rate) : 0,
+    taxAmount: row.tax_amount != null ? toNum(row.tax_amount) : 0,
+    title: row.title ?? null,
+    description: row.description ?? null,
     paymentState: row.payment_state ?? row.status ?? null,
     stripePaymentLink: row.stripe_payment_link ?? null,
     viewCount: Number(row.view_count ?? 0),

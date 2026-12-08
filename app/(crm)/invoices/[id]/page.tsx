@@ -69,6 +69,11 @@ export default function InvoiceDetailPage({ params }: Props) {
 
   const customer = getCustomerById(invoice.customerId);
   const total = getInvoiceTotal(invoice);
+  const inv = invoice as typeof invoice & { subtotal?: number | null; taxRate?: number; taxAmount?: number; description?: string | null };
+  const itemsSum = invoice.lineItems.reduce((s, li) => s + li.quantity * li.unitPrice, 0);
+  const invoiceTax = Number(inv.taxAmount ?? 0) > 0 ? Number(inv.taxAmount) : 0;
+  const invoiceTaxRate = Number(inv.taxRate ?? 0) || 0;
+  const invoiceSubtotal = Number(inv.subtotal ?? 0) > 0 ? Number(inv.subtotal) : invoiceTax > 0 ? total - invoiceTax : itemsSum || total;
 
   return (
     <div className="flex flex-1 flex-col min-h-0">
@@ -208,6 +213,10 @@ export default function InvoiceDetailPage({ params }: Props) {
 
               <Separator />
 
+              {inv.description && (
+                <p className="whitespace-pre-line text-sm text-muted-foreground">{inv.description}</p>
+              )}
+
               {/* Line items */}
               <div>
                 <div className="grid grid-cols-12 text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2 px-1">
@@ -244,12 +253,14 @@ export default function InvoiceDetailPage({ params }: Props) {
                 <div className="w-56">
                   <div className="flex justify-between text-sm py-1.5">
                     <span className="text-muted-foreground">Subtotal</span>
-                    <span className="font-medium">${total.toFixed(2)}</span>
+                    <span className="font-medium">${(invoiceSubtotal).toFixed(2)}</span>
                   </div>
-                  <div className="flex justify-between text-sm py-1.5">
-                    <span className="text-muted-foreground">Tax (0%)</span>
-                    <span className="font-medium">$0.00</span>
-                  </div>
+                  {invoiceTax > 0 && (
+                    <div className="flex justify-between text-sm py-1.5">
+                      <span className="text-muted-foreground">Tax{invoiceTaxRate ? ` (${invoiceTaxRate}%)` : ""}</span>
+                      <span className="font-medium">${invoiceTax.toFixed(2)}</span>
+                    </div>
+                  )}
                   <Separator className="my-2" />
                   <div className="flex justify-between text-base font-bold py-1">
                     <span>Total</span>

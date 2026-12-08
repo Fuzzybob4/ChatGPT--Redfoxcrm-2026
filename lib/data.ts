@@ -192,6 +192,9 @@ export interface Employee {
  * Calculate total amount for an invoice from line items
  */
 export function getInvoiceTotal(invoice: Invoice): number {
+  // The saved total includes tax and discounts; line items alone don't.
+  const saved = Number((invoice as { total?: number }).total);
+  if (Number.isFinite(saved) && saved > 0) return saved;
   return invoice.lineItems.reduce(
     (sum, item) => sum + item.quantity * item.unitPrice,
     0

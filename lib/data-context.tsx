@@ -174,7 +174,25 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       })(),
       supabase.from('locations').select('*').order('created_at', { ascending: true }),
       supabase.from('invoices').select('*').order('created_at', { ascending: false }),
-      supabase.from('invoice_line_items').select('*').order('order', { ascending: true }),
+      // Line items for every invoice (paged: PostgREST caps a request at 1000 rows).
+      (async () => {
+        const rows: Record<string, any>[] = [];
+        for (let from = 0; from < 50000; from += 1000) {
+          const { data, error } = await supabase
+            .from('invoice_line_items')
+            .select('id, invoice_id, description, quantity, unit_price, unit_price_cents, sort_order')
+            .order('invoice_id', { ascending: true })
+            .order('sort_order', { ascending: true })
+            .range(from, from + 999);
+          if (error) {
+            console.error('[data] invoice line items failed', error);
+            return { data: rows, error: null };
+          }
+          rows.push(...(data ?? []));
+          if (!data || data.length < 1000) break;
+        }
+        return { data: rows, error: null };
+      })(),
       supabase.from('estimates').select('*, estimate_line_items(id, description, quantity, unit_price, line_total, optional, selected, sort_order)').order('created_at', { ascending: false }),
       supabase.from('scheduled_jobs').select('*').order('scheduled_date', { ascending: true }),
       supabase.from('employees').select('*').order('created_at', { ascending: true }),
