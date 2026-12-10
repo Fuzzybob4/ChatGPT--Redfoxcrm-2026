@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 
 export const metadata = {
+  alternates: { canonical: '/landing/features' },
   title: 'Features - RedFox CRM',
   description: 'Discover all the features RedFox CRM offers for managing your outdoor service business.',
 };

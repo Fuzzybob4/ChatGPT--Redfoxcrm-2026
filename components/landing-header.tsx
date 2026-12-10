@@ -69,8 +69,8 @@ export function LandingHeader() {
               {openMenu === 'industries' && (
                 <div className="absolute left-0 top-full mt-1 w-52 bg-[#1a1a1a] border border-white/10 rounded-lg shadow-lg z-50">
                   {[
-                    ['Holiday Lighting', '#'],
-                    ['Landscape Lighting', '#'],
+                    ['Holiday Lighting', '/landing'],
+                    ['Landscape Lighting', '/landing/features'],
                   ].map(([label, href]) => (
                     <Link key={label} href={href} className="block px-4 py-2.5 text-sm text-gray-400 hover:text-white hover:bg-white/5 first:rounded-t-lg last:rounded-b-lg transition-colors">
                       {label}
@@ -121,7 +121,7 @@ export function LandingHeader() {
             </Link>
             {/* Mobile hamburger */}
             <button
-              className="md:hidden text-gray-300 hover:text-white"
+              className="md:hidden -mr-2 flex h-11 w-11 items-center justify-center rounded-lg text-gray-300 hover:text-white"
               onClick={() => setMobileOpen((o) => !o)}
               aria-label="Toggle menu"
             >
@@ -133,18 +133,18 @@ export function LandingHeader() {
         {/* Mobile menu */}
         {mobileOpen && (
           <div className="md:hidden border-t border-white/10 py-4 space-y-1">
-            <Link href="/landing/features" className="block px-3 py-2 text-sm text-gray-300 hover:text-white rounded-lg hover:bg-white/5">Features</Link>
-            <Link href="/landing/pricing" className="block px-3 py-2 text-sm text-gray-300 hover:text-white rounded-lg hover:bg-white/5">Pricing</Link>
+            <Link href="/landing/features" className="block px-3 py-3 text-sm text-gray-300 hover:text-white rounded-lg hover:bg-white/5">Features</Link>
+            <Link href="/landing/pricing" className="block px-3 py-3 text-sm text-gray-300 hover:text-white rounded-lg hover:bg-white/5">Pricing</Link>
             <div className="px-3 pt-2 pb-1">
               <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-widest mb-1">Industries</p>
-              <Link href="#" className="block py-1.5 text-sm text-gray-400 hover:text-white">Holiday Lighting</Link>
-              <Link href="#" className="block py-1.5 text-sm text-gray-400 hover:text-white">Landscape Lighting</Link>
+              <Link href="/landing" className="block py-2.5 text-sm text-gray-400 hover:text-white">Holiday Lighting</Link>
+              <Link href="/landing/features" className="block py-2.5 text-sm text-gray-400 hover:text-white">Landscape Lighting</Link>
             </div>
             <div className="px-3 pt-2 pb-1">
               <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-widest mb-1">Resources</p>
-              <Link href="/landing/support" className="block py-1.5 text-sm text-gray-400 hover:text-white">Help Center</Link>
-              <Link href="/landing/api" className="block py-1.5 text-sm text-gray-400 hover:text-white">API Docs</Link>
-              <Link href="/landing/faq" className="block py-1.5 text-sm text-gray-400 hover:text-white">FAQ</Link>
+              <Link href="/landing/support" className="block py-2.5 text-sm text-gray-400 hover:text-white">Help Center</Link>
+              <Link href="/landing/api" className="block py-2.5 text-sm text-gray-400 hover:text-white">API Docs</Link>
+              <Link href="/landing/faq" className="block py-2.5 text-sm text-gray-400 hover:text-white">FAQ</Link>
             </div>
             <div className="px-3 pt-3 flex flex-col gap-2">
               <Link href="/login"><Button variant="outline" className="w-full border-white/20 text-white bg-transparent hover:bg-white/10">Log In</Button></Link>

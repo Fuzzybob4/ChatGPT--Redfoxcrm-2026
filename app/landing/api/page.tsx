@@ -3,6 +3,7 @@ import { Code, GitBranch, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export const metadata = {
+  alternates: { canonical: '/landing/api' },
   title: 'API Documentation - RedFox CRM',
   description: 'Build custom integrations with the RedFox CRM REST API. Complete documentation and code examples.',
 };
@@ -135,22 +136,22 @@ console.log('Estimate created:', estimate.id);`}</pre>
           <div className="border border-border rounded-lg p-8">
             <h3 className="text-xl font-semibold text-foreground mb-2">Rate Limits</h3>
             <p className="text-muted-foreground mb-4">Understand API rate limits for different plan tiers and best practices for handling limits gracefully.</p>
-            <Link href="#" className="text-primary hover:text-primary/80 font-medium">Read More →</Link>
+            <Link href="/landing/support" className="text-primary hover:text-primary/80 font-medium">Ask us about this →</Link>
           </div>
           <div className="border border-border rounded-lg p-8">
             <h3 className="text-xl font-semibold text-foreground mb-2">Error Handling</h3>
             <p className="text-muted-foreground mb-4">Learn about error codes, error messages, and best practices for error handling in your integration.</p>
-            <Link href="#" className="text-primary hover:text-primary/80 font-medium">Read More →</Link>
+            <Link href="/landing/support" className="text-primary hover:text-primary/80 font-medium">Ask us about this →</Link>
           </div>
           <div className="border border-border rounded-lg p-8">
             <h3 className="text-xl font-semibold text-foreground mb-2">Webhooks Guide</h3>
             <p className="text-muted-foreground mb-4">Set up webhooks to receive real-time notifications when events occur in your RedFox account.</p>
-            <Link href="#" className="text-primary hover:text-primary/80 font-medium">Read More →</Link>
+            <Link href="/landing/support" className="text-primary hover:text-primary/80 font-medium">Ask us about this →</Link>
           </div>
           <div className="border border-border rounded-lg p-8">
             <h3 className="text-xl font-semibold text-foreground mb-2">SDK Reference</h3>
             <p className="text-muted-foreground mb-4">Complete reference documentation for all official SDKs and third-party libraries.</p>
-            <Link href="#" className="text-primary hover:text-primary/80 font-medium">Read More →</Link>
+            <Link href="/landing/support" className="text-primary hover:text-primary/80 font-medium">Ask us about this →</Link>
           </div>
         </div>
       </section>
@@ -166,8 +167,8 @@ console.log('Estimate created:', estimate.id);`}</pre>
             <Link href="/signup" className="inline-block">
               <Button size="lg" variant="default">Start Free Trial</Button>
             </Link>
-            <a href="#" className="inline-block">
-              <Button size="lg" variant="outline">View Full Docs</Button>
+            <a href="mailto:redfoxcrm1@gmail.com?subject=RedFox%20API" className="inline-block">
+              <Button size="lg" variant="outline">Email us about the API</Button>
             </a>
           </div>
         </div>

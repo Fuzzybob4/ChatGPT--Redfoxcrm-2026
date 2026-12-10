@@ -15,12 +15,26 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.redfoxcrm.com"),
   title: "RedFox CRM - Holiday Lighting Installer Software",
   description:
     "Holiday lighting CRM for professional installers — manage customers, estimates, jobs, schedules, and invoices.",
   keywords: ["CRM", "holiday lighting", "installer software", "scheduling", "invoices", "estimates"],
   icons: {
     icon: "/favicon.png",
+  },
+  openGraph: {
+    type: "website",
+    siteName: "RedFox CRM",
+    title: "RedFox CRM - Holiday Lighting Installer Software",
+    description: "The CRM built for holiday and landscape lighting installers.",
+    images: [{ url: "/hero-screenshot.png", width: 900, height: 620, alt: "RedFox CRM map and route planning feature" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "RedFox CRM - Holiday Lighting Installer Software",
+    description: "The CRM built for holiday and landscape lighting installers.",
+    images: ["/hero-screenshot.png"],
   },
 };
 

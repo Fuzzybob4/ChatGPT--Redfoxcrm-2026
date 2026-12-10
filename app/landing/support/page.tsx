@@ -3,6 +3,7 @@ import { Mail, MessageSquare, Phone, BookOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export const metadata = {
+  alternates: { canonical: '/landing/support' },
   title: 'Support - RedFox CRM',
   description: 'Get help from our support team. Email, chat, phone, and documentation available.',
 };
@@ -113,16 +114,11 @@ export default function SupportPage() {
       {/* Resources */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <h2 className="text-3xl font-bold text-foreground mb-8">Additional Resources</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="border border-border rounded-lg p-8">
             <h3 className="text-xl font-semibold text-foreground mb-2">Help Center</h3>
             <p className="text-muted-foreground mb-4">Browse our comprehensive documentation with guides, tutorials, and FAQs.</p>
-            <Link href="#" className="text-primary hover:text-primary/80 font-medium">Visit Help Center →</Link>
-          </div>
-          <div className="border border-border rounded-lg p-8">
-            <h3 className="text-xl font-semibold text-foreground mb-2">Video Tutorials</h3>
-            <p className="text-muted-foreground mb-4">Watch step-by-step video guides to learn how to use RedFox CRM features.</p>
-            <Link href="#" className="text-primary hover:text-primary/80 font-medium">Watch Videos →</Link>
+            <Link href="/landing/faq" className="text-primary hover:text-primary/80 font-medium">Read the FAQ →</Link>
           </div>
           <div className="border border-border rounded-lg p-8">
             <h3 className="text-xl font-semibold text-foreground mb-2">API Documentation</h3>

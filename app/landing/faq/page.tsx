@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
 export const metadata = {
+  alternates: { canonical: '/landing/faq' },
   title: 'FAQ - RedFox CRM',
   description: 'Find answers to frequently asked questions about RedFox CRM.',
 };
