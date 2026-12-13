@@ -28,6 +28,8 @@ import { EditCustomerModal } from "@/components/customers/edit-customer-modal";
 import { CustomerPhotoGallery } from "@/components/customers/customer-photo-gallery";
 import { CustomerVideosCard } from "@/components/customers/customer-videos-card";
 import { CustomerPhotoUploader } from "@/components/customers/customer-photo-uploader";
+import { ClientAccess } from "@/components/customers/ls-access";
+import { LONE_STAR } from "@/lib/ls-client";
 import { CustomerPortalLinkCard } from "@/components/customers/customer-portal-link-card";
 import { CustomerProperties } from "@/components/customers/customer-properties";
 import { deriveLifecycleStatus, estimateSignal, inCurrentSeason, invoicePaymentSignal, LIFECYCLE_META } from "@/lib/lifecycle";
@@ -68,7 +70,7 @@ export default function CustomerDetailPage({ params }: Props) {
   const photos = getCustomerPhotos(id);
   const properties = getCustomerProperties(id);
   const [editOpen, setEditOpen] = useState(false);
-  const { seasonStart } = useOrgContext();
+  const { seasonStart, orgId: portalOrgId } = useOrgContext();
 
   if (loading) {
     return (
@@ -266,6 +268,7 @@ export default function CustomerDetailPage({ params }: Props) {
 
             <ContractBillingCard customerId={customer.id} />
 
+            {portalOrgId===LONE_STAR && <ClientAccess key={customer.id} id={customer.id} email={customer.email ?? undefined}/>}
             {/* Portal Access Card */}
             <CustomerPortalLinkCard 
               customerId={customer.id} 

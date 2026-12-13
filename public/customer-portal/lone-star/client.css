@@ -1,0 +1,49 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color:#132338;background:#f4f3ee;font:16px/1.55 system-ui,sans-serif}
+body,h1,h2,h3,p{margin:0}
+header,footer,.bar,header a{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{background:#091727;padding:12px max(5vw,calc((100% - 1110px)/2));color:white}
+a{color:inherit;text-underline-offset:4px}
+header a{text-decoration:none;font-weight:600;font-size:14px}
+header a span{font:24px Georgia,serif}
+small{display:block;color:#905f18;font:700 11px/1.6 system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+header small,#cover small{color:#f3d295}
+main,footer{width:min(1110px,90%);margin:auto}
+#welcome,#dashboard{margin:clamp(24px,6vh,86px) auto 24px}
+#welcome{display:grid;grid-template-columns:1.05fr 1fr;border-radius:22px;overflow:hidden;background:white;box-shadow:0 16px 55px #09172714}
+#cover{display:flex;align-items:end;min-height:550px;padding:9%;color:#fff;background:linear-gradient(0deg,#061324 1%,#091727c9 33%,#09172711 80%),url('https://www.lonestarlightingdisplays.com/images/holiday-resort.webp') center/cover #122940}
+h1,h2{font:normal clamp(36px,4vw,52px)/1.07 Georgia,serif;letter-spacing:-.035em;margin:.24em 0 .36em}
+#cover em{display:block;color:#ffde9b}
+#cover p{max-width:355px;color:#f6f7fa}
+#panel{align-self:center;padding:clamp(30px,5vw,68px)}
+label,h3{display:block;font-weight:650;font-size:14px;margin:18px 0 6px}
+button,input{font:inherit;padding:12px 14px;border-radius:9px}
+input{display:block;width:100%;border:1px solid #b3bfca;background:#fcfcfb;color:#132338}
+input:read-only{background:#f4f4f4}
+button{border:none;cursor:pointer;color:white;background:#ae2033;font-weight:650}
+button:hover{filter:brightness(.88)}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid #3777c3;outline-offset:3px}
+#field{position:relative}
+#password{padding-right:72px}
+.link{color:#243d5e;background:transparent;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+#show{position:absolute;right:2px;top:2px;text-decoration:none}
+#message,.help,footer,.empty{color:#536074;font-size:14px}
+#message{margin:16px 0}
+#message.error{color:#a2112d}
+#go,#switch{width:100%}
+.help{text-align:center;padding-top:14px;border-top:1px solid #e1e5e9}
+footer{padding-bottom:36px;flex-wrap:wrap}
+article{padding:clamp(20px,4vw,40px);background:#fff;border-radius:18px;margin:18px 0;overflow-wrap:anywhere}
+article h2{font-size:32px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 36px}
+h3{border-bottom:2px solid #e6cf9f;padding-bottom:8px}
+.grid p{padding:9px 0;border-bottom:1px solid #eee}
+article>a{display:inline-block;margin-top:28px;font-weight:600}
+@media(max-width:760px){
+  header img{width:54px;height:54px}header span{display:none}
+  #welcome,.grid{display:block}#cover{min-height:128px;padding:24px;background-position:center 58%}
+  #cover small,#cover p{display:none}#cover h2{font-size:29px;margin:0}
+  #panel{padding:26px 22px}footer{font-size:12px}.bar button{white-space:nowrap;padding:10px}
+}
