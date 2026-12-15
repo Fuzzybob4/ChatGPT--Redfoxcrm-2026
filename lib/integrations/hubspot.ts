@@ -19,7 +19,13 @@ const TOKEN_URL = "https://api.hubapi.com/oauth/v1/token";
 const API = "https://api.hubapi.com";
 
 export const HUBSPOT_REQUIRED_SCOPES = ["oauth", "crm.objects.contacts.read"];
-export const HUBSPOT_OPTIONAL_SCOPES = ["crm.objects.companies.read", "crm.objects.deals.read"];
+export const HUBSPOT_OPTIONAL_SCOPES = [
+  "crm.objects.companies.read",
+  "crm.objects.deals.read",
+  // RedFox → HubSpot contact push. Only requested once the scope is added to
+  // the HubSpot app's auth settings (HubSpot rejects scopes the app doesn't list).
+  ...(process.env.HUBSPOT_CONTACTS_WRITE === "1" ? ["crm.objects.contacts.write"] : []),
+];
 
 export const HUBSPOT_STATE_COOKIE = "rf_hubspot_oauth_state";
 

@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { pushUnlinkedCustomersToHubspot } from "@/lib/integrations/hubspot-push";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentOrg } from "@/lib/org";
@@ -60,6 +62,15 @@ export async function createCustomer(input: CustomerCreateInput) {
     .single();
 
   if (error) throw new Error(error.message);
+  // Add the new customer to HubSpot right away (no-op if HubSpot isn't connected with write access).
+  const newId = data.id as string;
+  after(async () => {
+    try {
+      await pushUnlinkedCustomersToHubspot(org.orgId, { customerIds: [newId] });
+    } catch (err) {
+      console.error("[hubspot-push] new customer push failed", err);
+    }
+  });
   revalidatePath("/customers");
   return data.id;
 }

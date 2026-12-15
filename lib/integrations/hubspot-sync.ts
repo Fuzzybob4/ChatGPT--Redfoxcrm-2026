@@ -1,4 +1,5 @@
 import "server-only";
+import { pushUnlinkedCustomersToHubspot } from "@/lib/integrations/hubspot-push";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -18,6 +19,9 @@ export interface HubspotSyncSummary {
   skipped: number;
   mapped: number;
   mapRemaining: number;
+  pushedToHubspot?: number;
+  linkedInHubspot?: number;
+  pushSkipped?: string;
 }
 
 const LOCK_MS = 10 * 60 * 1000;
@@ -216,6 +220,14 @@ export async function runHubspotSync(
       if (!error && !("hubspot_contact_id" in u.changes)) updated++;
     }
 
+    // RedFox → HubSpot: add customers created in RedFox as HubSpot contacts.
+    let pushed: Awaited<ReturnType<typeof pushUnlinkedCustomersToHubspot>> | null = null;
+    try {
+      pushed = await pushUnlinkedCustomersToHubspot(orgId, { budgetMs: 40_000 });
+    } catch (err) {
+      console.error("[hubspot] push to HubSpot failed", orgId, err);
+    }
+
     const geo = await geocodeMissingCustomers(db, orgId, { budgetMs: geocodeBudgetMs ?? 200_000 });
 
     const summary: HubspotSyncSummary = {
@@ -226,6 +238,7 @@ export async function runHubspotSync(
       skipped,
       mapped: geo.mapped,
       mapRemaining: geo.remaining,
+      ...(pushed ? { pushedToHubspot: pushed.pushed, linkedInHubspot: pushed.linkedExisting, pushSkipped: pushed.skipped } : {}),
     };
     await db
       .from("org_integrations")

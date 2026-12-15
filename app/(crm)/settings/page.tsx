@@ -47,7 +47,7 @@ export default async function SettingsPage({
   // Integration status (tokens never leave the server; only display fields are passed down).
   const { data: integrationRows } = await createAdminClient()
     .from("org_integrations")
-    .select("provider, status, external_account_name, last_sync_at, last_sync_result")
+    .select("provider, status, external_account_name, last_sync_at, last_sync_result, scopes")
     .eq("org_id", org.orgId);
   const hubspotRow = (integrationRows ?? []).find((r) => r.provider === "hubspot") ?? null;
   const squareRow = (integrationRows ?? []).find((r) => r.provider === "square") ?? null;
@@ -62,6 +62,7 @@ export default async function SettingsPage({
     accountName: hubspotRow?.external_account_name ?? null,
     lastSyncAt: hubspotRow?.last_sync_at ?? null,
     lastSyncResult: (hubspotRow?.last_sync_result as HubspotStatus["lastSyncResult"]) ?? null,
+    canPush: ((hubspotRow?.scopes ?? []) as string[]).includes("crm.objects.contacts.write"),
   };
 
   const { data: quoteRow } = await createAdminClient()

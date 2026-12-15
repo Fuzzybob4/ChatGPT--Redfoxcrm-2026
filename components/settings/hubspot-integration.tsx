@@ -14,7 +14,9 @@ export interface HubspotStatus {
   connected: boolean;
   accountName: string | null;
   lastSyncAt: string | null;
-  lastSyncResult: { total?: number; created?: number; linked?: number; skipped?: number; updated?: number; mapped?: number; mapRemaining?: number; error?: string } | null;
+  lastSyncResult: { total?: number; created?: number; linked?: number; skipped?: number; updated?: number; mapped?: number; mapRemaining?: number; pushedToHubspot?: number; error?: string } | null;
+  /** HubSpot connection allows adding RedFox customers to HubSpot. */
+  canPush?: boolean;
 }
 
 const CALLBACK_MESSAGES: Record<string, string> = {
@@ -32,6 +34,7 @@ function summarize(r: HubspotStatus["lastSyncResult"] | HubspotSyncResult | null
   if (r.updated) parts.push(`${r.updated} updated with new details`);
   if (r.skipped) parts.push(`${r.skipped} skipped (already imported or duplicates)`);
   if (r.mapped) parts.push(`${r.mapped} placed on the map`);
+  if ((r as { pushedToHubspot?: number }).pushedToHubspot) parts.push(`${(r as { pushedToHubspot?: number }).pushedToHubspot} RedFox customers added to HubSpot`);
   if (r.mapRemaining) parts.push(`${r.mapRemaining} addresses still to map — tap Sync now again`);
   return parts.join(" · ");
 }
@@ -104,9 +107,14 @@ export function HubspotIntegration({
           </div>
           <p className="text-xs text-muted-foreground">
             {connected
-              ? `Connected${status.accountName ? ` to ${status.accountName}` : ""}. New and updated HubSpot contacts sync automatically.`
-              : "Import your HubSpot contacts as customers and leads. Read-only — Red Fox never changes your HubSpot data."}
+              ? `Connected${status.accountName ? ` to ${status.accountName}` : ""}. New and updated HubSpot contacts sync automatically.${status.canPush ? " New RedFox customers are added to HubSpot too." : ""}`
+              : "Import your HubSpot contacts as customers and leads, and add new RedFox customers to HubSpot."}
           </p>
+          {connected && !status.canPush && (
+            <p className="text-xs text-amber-700 mt-1">
+              New RedFox customers aren&apos;t being added to HubSpot yet. Disconnect and connect HubSpot again to allow it.
+            </p>
+          )}
           {isSyncing && (
             <p className="text-xs text-primary mt-1 flex items-center gap-1">
               <Loader2 className="size-3 animate-spin" /> Importing contacts and placing them on the map… this can take a few minutes.
